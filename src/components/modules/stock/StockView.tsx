@@ -88,7 +88,7 @@ export function StockView() {
               {v.stock < 0 && <span className="st-flag">Restock</span>}
             </span>
             <span className="st-prod-sub">
-              {v.name === "Default" ? v.cat : `${v.name} · ${v.cat}`}
+              {itemName("", v.name) ? `${v.name} · ${v.cat}` : v.cat}
             </span>
           </span>
         </div>

@@ -15,6 +15,7 @@ export function LoginScreen() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   // Toko baru belum punya akun: tawarkan pembuatan Owner pertama.
   useEffect(() => {
@@ -68,94 +69,133 @@ export function LoginScreen() {
     router.replace("/");
   };
 
+  const field = "!h-12 !rounded-xl !text-[14px]";
+
   return (
-    <div
-      className="min-h-screen grid place-items-center px-4"
-      style={{ background: "#F5F7FB" }}
-    >
-      <form
-        className="card p-6 w-full max-w-sm"
-        onSubmit={submit}
-        aria-label="Masuk ke aplikasi"
+    <div className="min-h-full grid lg:grid-cols-[1.05fr_1fr] bg-[#f5f7fb] lg:bg-white">
+      <aside
+        className="relative hidden lg:flex flex-col justify-between overflow-hidden p-12 text-white"
+        style={{ background: "linear-gradient(150deg, #04123f 0%, #0e2160 100%)" }}
       >
         <div
-          className="w-11 h-11 rounded-xl grid place-items-center font-extrabold mb-4"
-          style={{ background: "#04123F", color: "#FEC40B" }}
-        >
-          RK
+          aria-hidden="true"
+          className="absolute -right-24 -top-24 w-96 h-96 rounded-full blur-3xl opacity-30"
+          style={{ background: "#fec40b" }}
+        />
+        <div className="relative font-extrabold tracking-wide">Rainbow Kids</div>
+        <div className="relative max-w-md">
+          <h2 className="text-4xl font-extrabold leading-tight">
+            Stok, penjualan, dan piutang dalam <span style={{ color: "#fec40b" }}>satu layar.</span>
+          </h2>
+          <p className="mt-4 text-[15px] text-white/70">
+            Catat nota supplier, buat invoice, dan pantau laba toko tanpa input dua kali.
+          </p>
         </div>
-        <h1 className="text-lg font-bold" style={{ color: "var(--nv)" }}>
-          {needsOwner ? "Buat akun Owner" : "Masuk"}
-        </h1>
-        <p className="text-[12.5px] mb-4" style={{ color: "var(--mu)" }}>
-          {needsOwner
-            ? "Toko ini belum punya akun. Buat akun Owner pertama."
-            : "Gunakan email & password yang dibuat Owner."}
-        </p>
+        <div className="relative text-[12px] text-white/50">Kasir &amp; Inventory</div>
+      </aside>
 
-        {!tableReady && (
+      <main className="grid place-items-center px-5 py-10 bg-[#f5f7fb] lg:bg-white">
+        <form
+          className="w-full max-w-sm rounded-3xl bg-white p-7 shadow-[0_10px_40px_rgba(4,18,63,0.08)] lg:p-0 lg:shadow-none"
+          onSubmit={submit}
+          aria-label="Masuk ke aplikasi"
+        >
           <div
-            className="text-[12px] mb-4 rounded-lg px-3 py-2"
-            style={{
-              background: "var(--wab)",
-              border: "1px solid #f6e4a6",
-              color: "var(--wa)",
-            }}
+            className="w-12 h-12 rounded-2xl grid place-items-center font-extrabold mb-6"
+            style={{ background: "#04123f", color: "#fec40b" }}
           >
-            Tabel data di Supabase belum dibuat. Jalankan{" "}
-            <b>supabase/schema.sql</b> di SQL Editor Supabase dulu — tanpa itu
-            data toko tidak tersimpan.
+            RK
           </div>
-        )}
+          <h1 className="text-[26px] font-extrabold leading-tight" style={{ color: "var(--nv)" }}>
+            {needsOwner ? "Buat akun Owner" : "Selamat datang"}
+          </h1>
+          <p className="text-[13px] mt-1.5 mb-6" style={{ color: "var(--mu)" }}>
+            {needsOwner
+              ? "Toko ini belum punya akun. Buat akun Owner pertama."
+              : "Masuk dengan email & password yang dibuat Owner."}
+          </p>
 
-        {needsOwner && (
-          <>
-            <label className="f">Nama</label>
+          {!tableReady && (
+            <div
+              className="text-[12px] mb-4 rounded-xl px-3 py-2"
+              style={{ background: "var(--wab)", border: "1px solid #f6e4a6", color: "var(--wa)" }}
+            >
+              Tabel data di Supabase belum dibuat. Jalankan <b>supabase/schema.sql</b> di SQL
+              Editor Supabase dulu — tanpa itu data toko tidak tersimpan.
+            </div>
+          )}
+
+          {needsOwner && (
+            <div className="mb-4">
+              <label className="f" htmlFor="login-name">Nama</label>
+              <input
+                id="login-name"
+                className={field}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                autoComplete="name"
+                disabled={busy}
+                required
+              />
+            </div>
+          )}
+
+          <label className="f" htmlFor="login-email">Email</label>
+          <input
+            id="login-email"
+            className={field}
+            type="email"
+            autoComplete="email"
+            placeholder="nama@email.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            disabled={busy}
+            required
+          />
+
+          <label className="f mt-4" htmlFor="login-password">Password</label>
+          <div className="relative">
             <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              autoComplete="name"
+              id="login-password"
+              className={`${field} !pr-24`}
+              type={showPassword ? "text" : "password"}
+              autoComplete={needsOwner ? "new-password" : "current-password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={needsOwner ? "Minimal 6 karakter" : "Password"}
               disabled={busy}
               required
             />
-          </>
-        )}
-
-        <label className={needsOwner ? "f mt-3" : "f"}>Email</label>
-        <input
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          disabled={busy}
-          required
-        />
-
-        <label className="f mt-3">Password</label>
-        <input
-          type="password"
-          autoComplete={needsOwner ? "new-password" : "current-password"}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder={needsOwner ? "Minimal 6 karakter" : undefined}
-          disabled={busy}
-          required
-        />
-
-        {error && (
-          <div className="text-xs mt-2" style={{ color: "var(--er)" }}>
-            {error}
+            <button
+              type="button"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1.5 text-[12px] font-bold"
+              style={{ color: "var(--mu)" }}
+              onClick={() => setShowPassword((v) => !v)}
+              aria-pressed={showPassword}
+            >
+              {showPassword ? "Sembunyi" : "Lihat"}
+            </button>
           </div>
-        )}
 
-        <button
-          type="submit"
-          className="btn p w-full justify-center mt-4"
-          disabled={busy}
-        >
-          {busy ? "Memproses..." : needsOwner ? "Buat akun & masuk" : "Masuk"}
-        </button>
-      </form>
+          {error && (
+            <div
+              role="alert"
+              className="text-[12.5px] mt-3 rounded-xl px-3 py-2"
+              style={{ background: "var(--color-danger-bg)", color: "var(--er)" }}
+            >
+              {error}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            className="btn p w-full justify-center mt-6 !h-12 !rounded-xl !text-[14px]"
+            disabled={busy}
+          >
+            {busy ? "Memproses..." : needsOwner ? "Buat akun & masuk" : "Masuk"}
+          </button>
+        </form>
+      </main>
     </div>
   );
 }

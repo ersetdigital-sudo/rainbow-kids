@@ -170,7 +170,7 @@ export function findVariant(
 
 /** Nama tampil barang; varian "Default" (dari nota supplier) tidak ditulis. */
 export const itemName = (product: string, variant: string) =>
-  variant === "Default" ? product : `${product} · ${variant}`;
+  !variant.trim() || variant === "Default" ? product : `${product} · ${variant}`;
 
 export function variantLabel(db: DB, vid: string): string {
   const v = findVariant(db, vid);

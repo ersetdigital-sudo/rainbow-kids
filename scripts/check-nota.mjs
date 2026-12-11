@@ -13,7 +13,7 @@ for (const name of ["calc", "date"]) {
   }).outputText;
   fs.writeFileSync(path.join(out, `${name}.mjs`), js.replaceAll('"./date"', '"./date.mjs"'));
 }
-const { registerNewItems, matchVariant } = await import(
+const { registerNewItems, matchVariant, itemName } = await import(
   pathToFileURL(path.join(out, "calc.mjs"))
 );
 
@@ -33,6 +33,9 @@ assert.equal(again.products[0].variants[0].cost, 60);
 again.products[0].variants[0].archived = true;
 const back = registerNewItems(again.products, [{ vid: "v3", name: "Gamis A", qty: 1, cost: 60 }]);
 assert.equal(back.products[0].variants[0].archived, false);
+
+// Varian tanpa nama (data lama) tidak menyisakan titik.
+assert.equal(itemName("NIKE", ""), "NIKE");
 
 fs.rmSync(out, { recursive: true, force: true });
 console.log("check-nota: OK");
