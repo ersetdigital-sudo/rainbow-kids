@@ -1577,6 +1577,18 @@ table.t {
     display: table-header-group;
   }
 
+  .a4.skip-print {
+    display: none !important;
+  }
+
+  .a4 + .a4:not(.skip-print) {
+    break-before: page;
+  }
+
+  .a4.skip-print + .a4 {
+    break-before: auto !important;
+  }
+
   .a4 tr,
   .a4 th,
   .a4 td {
@@ -3538,5 +3550,12 @@ table.t {
   .sd2-foot .sd2-primary {
     flex: 0 0 auto;
     min-width: 190px;
+  }
+}
+
+/* Jarak antar lembar surat jalan & faktur di layar. */
+@media screen {
+  .a4 + .a4 {
+    margin-top: 24px;
   }
 }

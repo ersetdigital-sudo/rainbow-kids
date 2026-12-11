@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- logo invoice dari Pengaturan Toko berupa data URL */
 
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { formatDate } from "@/lib/date";
 import { rp } from "@/lib/format";
@@ -25,6 +26,8 @@ export function InvoiceView({ invoiceId }: { invoiceId?: string }) {
   const fallback = db.sales[db.sales.length - 1]?.id ?? "";
   const [selected, setSelected] = useState(invoiceId ?? fallback);
   const wrapRef = useRef<HTMLDivElement>(null);
+  /** Dokumen yang sedang dicetak; null = keduanya (Ctrl+P). */
+  const [doc, setDoc] = useState<"jalan" | "faktur" | null>(null);
   /** Skala lembar A4 mengikuti lebar layar supaya selalu tampil utuh (210mm = 794px). */
   const [zoom, setZoom] = useState(1);
 
@@ -86,44 +89,26 @@ export function InvoiceView({ invoiceId }: { invoiceId?: string }) {
         ? { background: "#fdecec", color: "#b91c1c" }
         : { background: "#fdf3e1", color: "#b45309" };
 
-  return (
-    <>
-      <PageHead
-        title="Invoice"
-        subtitle="Template A4 — logo, rekening, dan catatan kaki mengikuti Pengaturan Toko."
-        actions={
-          <>
-            <select
-              className="w-48"
-              value={sale.id}
-              onChange={(e) => setSelected(e.target.value)}
-              aria-label="Pilih invoice"
-            >
-              {db.sales
-                .slice()
-                .reverse()
-                .map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.id}
-                  </option>
-                ))}
-            </select>
-            <button
-              type="button"
-              className="btn p"
-              onClick={() => window.print()}
-            >
-              Cetak / Simpan PDF
-            </button>
-            <Link href="/settings" className="btn">
-              Atur alamat toko
-            </Link>
-          </>
-        }
-      />
+  /** Cetak satu dokumen saja; judul halaman dipakai browser sebagai nama file PDF. */
+  const printDoc = (which: "jalan" | "faktur") => {
+    const title = document.title;
+    flushSync(() => setDoc(which));
+    document.title = `${which === "jalan" ? "Surat Jalan" : "Faktur Penjualan"} ${sale.id}`;
+    window.addEventListener(
+      "afterprint",
+      () => {
+        document.title = title;
+        setDoc(null);
+      },
+      { once: true },
+    );
+    window.print();
+  };
+  const address = db.customers.find(
+    (c) => c.id === sale.customerId || c.name === sale.customer,
+  )?.address;
 
-      <div className="invwrap" ref={wrapRef}>
-        <div className="a4" style={{ zoom }}>
+  const header = (title: string, withStatus: boolean) => (
           <div
             style={{
               display: "flex",
@@ -186,16 +171,16 @@ export function InvoiceView({ invoiceId }: { invoiceId?: string }) {
             <div style={{ textAlign: "right" }}>
               <div
                 style={{
-                  fontSize: 26,
+                  fontSize: 22,
                   fontWeight: 800,
                   letterSpacing: ".05em",
                   color: "#04123F",
                 }}
               >
-                INVOICE
+                {title}
               </div>
               <div style={{ marginTop: 4 }}>{sale.id}</div>
-              <div style={{ marginTop: 8 }}>
+              <div style={{ marginTop: 8, display: withStatus ? undefined : "none" }}>
                 <span
                   style={{
                     display: "inline-block",
@@ -211,6 +196,104 @@ export function InvoiceView({ invoiceId }: { invoiceId?: string }) {
               </div>
             </div>
           </div>
+  );
+
+  return (
+    <>
+      <PageHead
+        title="Invoice"
+        subtitle="Template A4 — logo, rekening, dan catatan kaki mengikuti Pengaturan Toko."
+        actions={
+          <>
+            <select
+              className="w-48"
+              value={sale.id}
+              onChange={(e) => setSelected(e.target.value)}
+              aria-label="Pilih invoice"
+            >
+              {db.sales
+                .slice()
+                .reverse()
+                .map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.id}
+                  </option>
+                ))}
+            </select>
+            <button type="button" className="btn" onClick={() => printDoc("jalan")}>
+              PDF Surat Jalan
+            </button>
+            <button type="button" className="btn p" onClick={() => printDoc("faktur")}>
+              PDF Faktur
+            </button>
+            <Link href="/settings" className="btn">
+              Atur alamat toko
+            </Link>
+          </>
+        }
+      />
+
+      <div className="invwrap" ref={wrapRef}>
+        {/* Lembar 1: surat jalan, tanpa harga. */}
+        <div className={`a4${doc === "faktur" ? " skip-print" : ""}`} style={{ zoom }}>
+          {header("SURAT JALAN", false)}
+          <div style={{ display: "flex", justifyContent: "space-between", margin: "18px 0" }}>
+            <div style={{ maxWidth: 380 }}>
+              <div style={{ color: "#777", fontSize: 10, textTransform: "uppercase", letterSpacing: ".08em" }}>
+                Dikirim kepada
+              </div>
+              <div style={{ fontWeight: 700, fontSize: 14, marginTop: 3 }}>{sale.customer}</div>
+              {address && <div style={{ color: "#555" }}>{address}</div>}
+            </div>
+            <div style={{ textAlign: "right" }}>
+              <span style={{ color: "#777" }}>Tanggal:</span> {formatDate(sale.date)}
+            </div>
+          </div>
+
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead>
+              <tr style={{ background: "#F5F7FB" }}>
+                {["No", "Barang", "Qty"].map((h, i) => (
+                  <th key={h} style={{ padding: 8, textAlign: i > 1 ? "right" : "left", fontSize: 10.5, textTransform: "uppercase" }}>
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {sale.items.map((i, k) => (
+                <tr key={i.vid} style={{ borderBottom: "1px solid #eee" }}>
+                  <td style={{ padding: 8 }}>{k + 1}</td>
+                  <td style={{ padding: 8 }}>{variantLabel(db, i.vid)}</td>
+                  <td style={{ padding: 8, textAlign: "right" }}>{i.qty}</td>
+                </tr>
+              ))}
+              <tr style={{ fontWeight: 800, borderTop: "2px solid #111" }}>
+                <td style={{ padding: 8 }} />
+                <td style={{ padding: 8 }}>Total barang</td>
+                <td style={{ padding: 8, textAlign: "right" }}>
+                  {sale.items.reduce((a, i) => a + i.qty, 0)}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div style={{ marginTop: 48, display: "flex", justifyContent: "space-between" }}>
+            {["Penerima", "Pengirim", "Hormat kami"].map((role) => (
+              <div key={role} style={{ textAlign: "center", width: 150 }}>
+                <div>{role},</div>
+                <div style={{ height: 70 }} />
+                <div style={{ borderTop: "1px solid #333", paddingTop: 4, fontWeight: 600, minHeight: 22 }}>
+                  {role === "Hormat kami" ? b.name : ""}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Lembar 2: faktur penjualan, untuk penagihan. */}
+        <div className={`a4${doc === "jalan" ? " skip-print" : ""}`} style={{ zoom }}>
+          {header("FAKTUR PENJUALAN", true)}
 
           <div
             style={{
