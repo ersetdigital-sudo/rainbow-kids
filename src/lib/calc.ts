@@ -7,6 +7,7 @@ import type {
   PaymentPosition,
   Product,
   Purchase,
+  PurchaseItem,
   Sale,
   SaleItem,
   SaleRequest,
@@ -137,8 +138,14 @@ export type FlatVariant = Variant & {
   maxPrice: number;
 };
 
+/** Produk beserta varian yang belum dihapus — untuk daftar & pilihan barang. */
+export const activeProducts = (products: Product[]) =>
+  products
+    .map((p) => ({ ...p, variants: p.variants.filter((v) => !v.archived) }))
+    .filter((p) => p.variants.length);
+
 export function allV(db: DB): FlatVariant[] {
-  return db.products.flatMap((p) =>
+  return activeProducts(db.products).flatMap((p) =>
     p.variants.map((v) => ({
       ...v,
       pid: p.id,
@@ -161,9 +168,57 @@ export function findVariant(
   return null;
 }
 
+/** Nama tampil barang; varian "Default" (dari nota supplier) tidak ditulis. */
+export const itemName = (product: string, variant: string) =>
+  variant === "Default" ? product : `${product} · ${variant}`;
+
 export function variantLabel(db: DB, vid: string): string {
   const v = findVariant(db, vid);
-  return v ? `${v.product.name} · ${v.name}` : vid;
+  return v ? itemName(v.product.name, v.name) : vid;
+}
+
+/** Cari barang yang sudah ada dari nama yang diketik bebas. */
+export function matchVariant(products: Product[], name: string) {
+  const q = name.trim().toLowerCase();
+  for (const p of products)
+    for (const v of p.variants)
+      if (itemName(p.name, v.name).toLowerCase() === q) return v;
+}
+
+/**
+ * Saat nota disetujui: barang yang belum ada didaftarkan ke produk (stok 0,
+ * qty ditambahkan oleh pemanggil), yang sudah ada dipakai ulang.
+ */
+export function registerNewItems(products: Product[], items: PurchaseItem[]) {
+  let list = products;
+  const resolved: PurchaseItem[] = items.map(({ name, ...item }) => {
+    if (!name) return item;
+    const found = matchVariant(list, name);
+    if (found) {
+      list = list.map((p) => ({
+        ...p,
+        variants: p.variants.map((v) =>
+          v.id === found.id ? { ...v, cost: item.cost, archived: false } : v,
+        ),
+      }));
+      return { ...item, vid: found.id };
+    }
+    list = [
+      ...list,
+      {
+        id: `p-${item.vid}`,
+        cat: "Umum",
+        name: name.trim(),
+        minPrice: 0,
+        maxPrice: 0,
+        variants: [
+          { id: item.vid, name: "Default", stock: 0, cost: item.cost, price: 0 },
+        ],
+      },
+    ];
+    return item;
+  });
+  return { products: list, items: resolved };
 }
 
 export function purchaseTotal(p: { items: { qty: number; cost: number }[] }) {

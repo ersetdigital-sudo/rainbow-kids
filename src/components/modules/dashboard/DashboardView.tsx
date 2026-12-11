@@ -5,7 +5,7 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import { addDays, formatDate, TODAY } from "@/lib/date";
 import { rp } from "@/lib/format";
-import { allV, arStatus, salePaid, saleProfit, saleTotal } from "@/lib/calc";
+import { allV, itemName, arStatus, salePaid, saleProfit, saleTotal } from "@/lib/calc";
 import { useStore } from "@/lib/store";
 import { useApproverAccess } from "@/lib/perms";
 import { Badge } from "@/components/ui/Badge";
@@ -224,7 +224,7 @@ export function DashboardView() {
                 <div>
                   <b>Stok minus</b> (terjual melebihi stok sistem):{" "}
                   {minusStock
-                    .map((v) => `${v.pname} · ${v.name} (${v.stock})`)
+                    .map((v) => `${itemName(v.pname, v.name)} (${v.stock})`)
                     .join(", ")}
                 </div>
               )}
@@ -232,7 +232,7 @@ export function DashboardView() {
                 <div>
                   <b>Stok menipis</b> (di bawah 15):{" "}
                   {lowStock
-                    .map((v) => `${v.pname} · ${v.name} (${v.stock})`)
+                    .map((v) => `${itemName(v.pname, v.name)} (${v.stock})`)
                     .join(", ")}
                 </div>
               )}

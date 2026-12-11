@@ -53,6 +53,12 @@ export async function upsertRows(name: string, rows: Row[]): Promise<void> {
   if (error) throw new Error(`${name}: ${error.message}`);
 }
 
+/** Supabase menolak kolom yang belum ada (migrasi belum dijalankan). */
+export function missingColumn(error: unknown): boolean {
+  const msg = (error instanceof Error ? error.message : String(error)).toLowerCase();
+  return msg.includes("does not exist") || msg.includes("schema cache");
+}
+
 /** Hapus baris berdasarkan satu kolom. */
 export async function deleteRows(
   name: string,

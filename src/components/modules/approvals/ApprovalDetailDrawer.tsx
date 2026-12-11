@@ -1029,7 +1029,7 @@ export function ApprovalDetailDrawer({
               >
                 <div className="min-w-0">
                   <div className="font-semibold text-[13.5px]" style={{ color: "var(--nv)" }}>
-                    {variantLabel(db, i.vid)}
+                    {i.name ? `${i.name} (barang baru)` : variantLabel(db, i.vid)}
                   </div>
                   <div className="text-[12px]" style={{ color: "var(--mu)" }}>
                     {i.qty} × {rp(i.cost)} · harga sebelumnya {rp(before)}

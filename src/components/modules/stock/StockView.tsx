@@ -1,19 +1,14 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { rp } from "@/lib/format";
-import { allV } from "@/lib/calc";
+import { allV, itemName } from "@/lib/calc";
 import { useStore } from "@/lib/store";
 import { DataTable, type Column } from "@/components/ui/DataTable";
-import { downloadCsv, stamp } from "@/lib/export";
 import { PageHead } from "@/components/ui/PageHead";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import type { FlatVariant } from "@/lib/calc";
-import {
-  ChangeRequestDrawer,
-  ProductFormDrawer,
-  VariantHistoryDrawer,
-} from "./StockDrawers";
-import { parseStockCsv, STOCK_TEMPLATE } from "./importStock";
+import { VariantHistoryDrawer } from "./StockDrawers";
 
 /** Inisial nama produk untuk avatar kartu varian. */
 const initials = (name: string) =>
@@ -29,20 +24,18 @@ const stockTone = (stock: number, minStock: number) =>
   stock < 0 ? "b-er" : stock < minStock ? "b-wa" : "b-ok";
 
 export function StockView() {
-  const { db, importProducts, toast } = useStore();
+  const { db, removeVariant, toast } = useStore();
   const [cat, setCat] = useState("");
   const [query, setQuery] = useState("");
   const [historyId, setHistoryId] = useState<string | null>(null);
-  const [changeId, setChangeId] = useState<string | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
-  const importRef = useRef<HTMLInputElement>(null);
 
   const cats = useMemo(
-    () => [...new Set(db.products.map((p) => p.cat))],
-    [db.products],
+    () => [...new Set(allV(db).map((v) => v.cat))],
+    [db],
   );
 
   const variants = useMemo(() => allV(db), [db]);
+  const [deleting, setDeleting] = useState<FlatVariant | null>(null);
 
   const minStock = db.prefs.minStock;
 
@@ -95,7 +88,7 @@ export function StockView() {
               {v.stock < 0 && <span className="st-flag">Restock</span>}
             </span>
             <span className="st-prod-sub">
-              {v.name} · {v.cat}
+              {v.name === "Default" ? v.cat : `${v.name} · ${v.cat}`}
             </span>
           </span>
         </div>
@@ -145,10 +138,10 @@ export function StockView() {
           </button>
           <button
             type="button"
-            className="btn s"
-            onClick={() => setChangeId(v.id)}
+            className="btn s soft-danger"
+            onClick={() => setDeleting(v)}
           >
-            Ubah
+            Hapus
           </button>
         </div>
       ),
@@ -159,63 +152,7 @@ export function StockView() {
     <>
       <PageHead
         title="Produk & Stok"
-        subtitle="Kategori, produk, dan varian bebas diatur. Harga modal & rentang harga jual diubah lewat approval."
-        actions={
-          <>
-            <input
-              ref={importRef}
-              type="file"
-              accept=".csv,text/csv"
-              aria-label="berkas impor produk"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                if (!file) return;
-                const reader = new FileReader();
-                reader.onload = () => {
-                  const { rows, skipped } = parseStockCsv(
-                    String(reader.result ?? ""),
-                  );
-                  const res = importProducts(rows);
-                  toast(
-                    res.ok && skipped
-                      ? `${res.msg}, ${skipped} baris dilewati`
-                      : res.msg,
-                  );
-                };
-                reader.readAsText(file);
-              }}
-            />
-            <button
-              type="button"
-              className="btn"
-              onClick={() =>
-                downloadCsv(
-                  `template-produk-${stamp()}`,
-                  STOCK_TEMPLATE[0],
-                  STOCK_TEMPLATE.slice(1),
-                )
-              }
-            >
-              Template CSV
-            </button>
-            <button
-              type="button"
-              className="btn"
-              onClick={() => importRef.current?.click()}
-            >
-              Impor CSV
-            </button>
-            <button
-              type="button"
-              className="btn p"
-              onClick={() => setFormOpen(true)}
-            >
-              + Produk baru
-            </button>
-          </>
-        }
+        subtitle="Stok tersedia dan detail barang. Barang & stok masuk lewat Pembelian Supplier."
       />
 
       {/* Ringkasan persediaan */}
@@ -226,7 +163,7 @@ export function StockView() {
             <div className="st-value num">{rp(stockValue)}</div>
             <div className="st-chips">
               <span className="st-chip">
-                {variants.length} varian · {db.products.length} produk
+                {variants.length} varian · {new Set(variants.map((v) => v.pid)).size} produk
               </span>
               <span className="st-chip num">{stockUnits} unit siap jual</span>
             </div>
@@ -267,7 +204,7 @@ export function StockView() {
                   sistem):{" "}
                   {minus
                     .slice(0, 4)
-                    .map((v) => `${v.pname} · ${v.name} (${v.stock})`)
+                    .map((v) => `${itemName(v.pname, v.name)} (${v.stock})`)
                     .join(", ")}
                 </div>
               )}
@@ -276,7 +213,7 @@ export function StockView() {
                   <b>{restock.length} varian menipis</b> (di bawah 15):{" "}
                   {restock
                     .slice(0, 4)
-                    .map((v) => `${v.pname} · ${v.name} (${v.stock})`)
+                    .map((v) => `${itemName(v.pname, v.name)} (${v.stock})`)
                     .join(", ")}
                 </div>
               )}
@@ -339,17 +276,24 @@ export function StockView() {
         />
       </div>
 
+      <ConfirmDialog
+        open={Boolean(deleting)}
+        onClose={() => setDeleting(null)}
+        title={`Hapus ${deleting ? itemName(deleting.pname, deleting.name) : ""}?`}
+        description={
+          <>
+            Sisa stok <b>{deleting?.stock}</b> dikeluarkan dan barang tidak
+            muncul lagi di stok maupun penjualan. Riwayat invoice dan nota tetap
+            tersimpan.
+          </>
+        }
+        confirmLabel="Hapus barang"
+        danger
+        onConfirm={() => {
+          if (deleting) toast(removeVariant(deleting.id).msg);
+        }}
+      />
       <VariantHistoryDrawer vid={historyId} onClose={() => setHistoryId(null)} />
-      <ChangeRequestDrawer
-        key={`change-request-${changeId ?? "none"}`}
-        vid={changeId}
-        onClose={() => setChangeId(null)}
-      />
-      <ProductFormDrawer
-        key={`product-form-${formOpen ? "open" : "closed"}`}
-        open={formOpen}
-        onClose={() => setFormOpen(false)}
-      />
     </>
   );
 }

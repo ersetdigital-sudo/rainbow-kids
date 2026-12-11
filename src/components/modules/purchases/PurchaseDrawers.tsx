@@ -3,7 +3,14 @@
 import { useMemo, useState } from "react";
 import { formatDate, TODAY } from "@/lib/date";
 import { rp, initials } from "@/lib/format";
-import { lastPurchaseOf, purchaseTotal, supplierStatus, variantLabel } from "@/lib/calc";
+import {
+  activeProducts,
+  lastPurchaseOf,
+  matchVariant,
+  purchaseTotal,
+  supplierStatus,
+  variantLabel,
+} from "@/lib/calc";
 import { useStore, type PurchaseDraft } from "@/lib/store";
 import type { Purchase } from "@/lib/types";
 import { Badge } from "@/components/ui/Badge";
@@ -24,10 +31,7 @@ export function PurchaseFormDrawer({
 }) {
   const { db, savePurchase, revisePurchase, addSupplier, toast } = useStore();
   const variants = useMemo(
-    () =>
-      db.products.flatMap((p) =>
-        p.variants.map((v) => ({ ...v, pname: p.name, cost: v.cost })),
-      ),
+    () => db.products.flatMap((p) => p.variants),
     [db.products],
   );
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -48,15 +52,16 @@ export function PurchaseFormDrawer({
           supplier: purchase.supplier,
           nota: purchase.nota,
           date: purchase.date,
-          items: purchase.items.map((i) => ({ ...i })),
+          items: purchase.items.map((i) => ({
+            ...i,
+            name: variantLabel(db, i.vid),
+          })),
         }
       : {
           supplier: "",
           nota: "",
           date: TODAY,
-          items: variants[0]
-            ? [{ vid: variants[0].id, qty: 10, cost: variants[0].cost }]
-            : [],
+          items: [{ vid: "", name: "", qty: 1, cost: 0 }],
         },
   );
   const selectedPending = pendingSuppliers.some(
@@ -159,8 +164,14 @@ export function PurchaseFormDrawer({
         </div>
 
         <div className="dsec">Daftar barang</div>
+        <datalist id="nota-barang">
+          {activeProducts(db.products).flatMap((p) => p.variants).map((v) => (
+            <option key={v.id} value={variantLabel(db, v.id)} />
+          ))}
+        </datalist>
         <div className="space-y-2">
           {draft.items.map((it, i) => {
+            const stock = variants.find((v) => v.id === it.vid)?.stock;
             const last = lastPurchaseOf(db, it.vid, purchase?.id);
             const delta = last ? it.cost - last.cost : 0;
             const pct = last && last.cost ? (delta / last.cost) * 100 : 0;
@@ -168,24 +179,23 @@ export function PurchaseFormDrawer({
               <div key={i}>
                 <div className="grid grid-cols-12 gap-2 items-end">
                   <div className="col-span-12 sm:col-span-6">
-                    <label className="f">Barang / varian</label>
-                    <select
-                      value={it.vid}
+                    <label className="f" htmlFor={`nota-barang-${i}`}>
+                      Nama barang
+                    </label>
+                    <input
+                      id={`nota-barang-${i}`}
+                      list="nota-barang"
+                      value={it.name ?? ""}
+                      placeholder="Ketik nama barang"
                       onChange={(e) => {
-                        const v = variants.find((x) => x.id === e.target.value);
-                        setItem(i, { vid: e.target.value, cost: v?.cost ?? 0 });
+                        const v = matchVariant(db.products, e.target.value);
+                        setItem(i, {
+                          name: e.target.value,
+                          vid: v?.id ?? "",
+                          ...(v ? { cost: v.cost } : {}),
+                        });
                       }}
-                    >
-                      {db.products.map((p) => (
-                        <optgroup key={p.id} label={`${p.cat} — ${p.name}`}>
-                          {p.variants.map((v) => (
-                            <option key={v.id} value={v.id}>
-                              {p.name} · {v.name}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ))}
-                    </select>
+                    />
                   </div>
                   <div className="col-span-3 sm:col-span-2">
                     <label className="f">Qty</label>
@@ -195,7 +205,7 @@ export function PurchaseFormDrawer({
                     />
                   </div>
                   <div className="col-span-7 sm:col-span-3">
-                    <label className="f">Harga satuan</label>
+                    <label className="f">Harga kulak</label>
                     <MoneyInput
                       value={it.cost}
                       onChange={(cost) => setItem(i, { cost })}
@@ -218,6 +228,15 @@ export function PurchaseFormDrawer({
                     </button>
                   </div>
                 </div>
+                {(it.name ?? "").trim() && (
+                  <div className="text-[11.5px] mt-1" style={{ color: "var(--mu)" }}>
+                    {stock === undefined
+                      ? "Barang baru — masuk Produk & Stok setelah disetujui."
+                      : purchase
+                        ? `Sisa stok saat ini ${stock}`
+                        : `Sisa stok ${stock} → ${stock + it.qty} setelah disetujui`}
+                  </div>
+                )}
                 {last && (
                   <div className="text-[11.5px] mt-1" style={{ color: "var(--mu)" }}>
                     Harga beli terakhir {rp(last.cost)} ({formatDate(last.date)}{" "}
@@ -242,14 +261,12 @@ export function PurchaseFormDrawer({
         <button
           type="button"
           className="btn s mt-2"
-          onClick={() => {
-            const v = variants[3] ?? variants[0];
-            if (!v) return;
+          onClick={() =>
             setDraft((d) => ({
               ...d,
-              items: [...d.items, { vid: v.id, qty: 10, cost: v.cost }],
-            }));
-          }}
+              items: [...d.items, { vid: "", name: "", qty: 1, cost: 0 }],
+            }))
+          }
         >
           + Tambah barang
         </button>
@@ -460,6 +477,7 @@ export function PurchaseDetailDrawer({
                 <div className="text-[12.5px]" style={{ color: "var(--mu)" }}>
                   {i.qty} × {rp(i.cost)}
                   {v?.price ? ` · jual ${rp(v.price)}` : ""}
+                  {v ? ` · sisa stok ${v.stock}` : ""}
                 </div>
                 {last && (
                   <div className="text-[12.5px] mt-1" style={{ color: "var(--mu)" }}>

@@ -19,6 +19,8 @@ export type Variant = {
   cost: number;
   /** Harga jual standar (acuan). Harga aktual ditentukan saat transaksi. */
   price: number;
+  /** Dihapus dari stok; barisnya tetap ada demi riwayat invoice & nota. */
+  archived?: boolean;
 };
 
 export type Product = {
@@ -117,6 +119,8 @@ export type Sale = {
 
 export type PurchaseItem = {
   vid: string;
+  /** Hanya untuk barang baru yang belum ada di produk (menunggu approval). */
+  name?: string;
   qty: number;
   cost: number;
 };

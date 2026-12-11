@@ -57,6 +57,7 @@ create table if not exists public.product_variants (
   stock numeric not null default 0,
   cost numeric not null default 0,
   price numeric not null default 0,
+  archived boolean not null default false,
   position integer not null default 0,
   created_at timestamptz not null default now()
 );

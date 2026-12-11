@@ -4,8 +4,10 @@ import { useMemo, useState, type ReactNode } from "react";
 import { addDays, TODAY } from "@/lib/date";
 import { rp } from "@/lib/format";
 import {
+  activeProducts,
   customerStatus,
   discountOf,
+  itemName,
   overdueSales,
   salePaid,
   salePriceHistory,
@@ -143,7 +145,7 @@ export function SaleFormDrawer({
 
   const variants = useMemo(
     () =>
-      db.products.flatMap((p) =>
+      activeProducts(db.products).flatMap((p) =>
         p.variants.map((v) => ({
           ...v,
           pname: p.name,
@@ -477,11 +479,11 @@ export function SaleFormDrawer({
                             });
                           }}
                         >
-                          {db.products.map((p) => (
+                          {activeProducts(db.products).map((p) => (
                             <optgroup key={p.id} label={`${p.cat} — ${p.name}`}>
                               {p.variants.map((v) => (
                                 <option key={v.id} value={v.id}>
-                                  {p.name} · {v.name} (stok {v.stock})
+                                  {itemName(p.name, v.name)} (stok {v.stock})
                                 </option>
                               ))}
                             </optgroup>

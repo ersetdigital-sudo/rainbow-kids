@@ -1,5 +1,5 @@
 import type { Payment, PaymentStatus, Sale, SaleItem, SaleType } from "../types";
-import { dateValue, deleteRows, diffRows, same, selectAll, upsertRows, type Row } from "./client";
+import { dateValue, deleteRows, diffRows, same, selectAll, upsertRows, missingColumn, type Row } from "./client";
 
 type SaleRow = {
   id: string;
@@ -52,12 +52,6 @@ function saleRows(sales: Sale[]): SaleRow[] {
     note: s.note ?? null,
     position: index,
   }));
-}
-
-/** Supabase menolak kolom yang belum ada (migrasi belum dijalankan). */
-function missingColumn(error: unknown): boolean {
-  const msg = (error instanceof Error ? error.message : String(error)).toLowerCase();
-  return msg.includes("does not exist") || msg.includes("schema cache");
 }
 
 /**

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "@/lib/store";
 import { rp } from "@/lib/format";
-import { saleTotal } from "@/lib/calc";
+import { activeProducts, saleTotal } from "@/lib/calc";
 
 type Hit = {
   key: string;
@@ -79,7 +79,7 @@ export function GlobalSearch() {
         }),
       );
 
-    db.products
+    activeProducts(db.products)
       .filter((p) => p.name.toLowerCase().includes(key))
       .slice(0, 2)
       .forEach((p) =>

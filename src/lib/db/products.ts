@@ -1,5 +1,5 @@
 import type { Product } from "../types";
-import { deleteRows, diffRows, selectAll, upsertRows, type Row } from "./client";
+import { deleteRows, diffRows, selectAll, upsertRows, missingColumn, type Row } from "./client";
 
 type ProductRow = {
   id: string;
@@ -17,6 +17,7 @@ type VariantRow = {
   stock: number;
   cost: number;
   price: number;
+  archived?: boolean;
   position: number;
 };
 
@@ -40,6 +41,7 @@ function variantRows(products: Product[]): VariantRow[] {
       stock: v.stock,
       cost: v.cost,
       price: v.price,
+      archived: v.archived ?? false,
       position: index,
     })),
   );
@@ -60,6 +62,7 @@ export async function loadProducts(): Promise<Product[]> {
       stock: Number(v.stock),
       cost: Number(v.cost),
       price: Number(v.price),
+      archived: v.archived ?? false,
     });
     byProduct.set(v.product_id, list);
   }
@@ -86,5 +89,18 @@ export async function saveProducts(
   await deleteRows("product_variants", "id", variants.removed);
   await deleteRows("products", "id", products.removed);
   await upsertRows("products", products.changed as unknown as Row[]);
-  await upsertRows("product_variants", variants.changed as unknown as Row[]);
+  try {
+    await upsertRows("product_variants", variants.changed as unknown as Row[]);
+  } catch (error) {
+    if (!missingColumn(error)) throw error;
+    const legacy = variants.changed.map((row) => {
+      const copy: Record<string, unknown> = { ...row };
+      delete copy.archived;
+      return copy;
+    });
+    await upsertRows("product_variants", legacy);
+    console.warn(
+      "product_variants: kolom archived belum ada — jalankan supabase/migration-006-variant-archived.sql",
+    );
+  }
 }

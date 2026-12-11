@@ -22,11 +22,13 @@ import {
   removeAccount,
 } from "./users";
 import {
+  activeProducts,
   customerStatus,
   discountOf,
   itemsSub,
   overdueSales,
   purchaseTotal,
+  registerNewItems,
   saleBelongsToCustomer,
   salePaid,
   saleProfit,
@@ -34,7 +36,7 @@ import {
   saleTotal,
   supplierStatus,
 } from "./calc";
-import { canWriteSupplier } from "./access";
+import { activeRole, canWriteSupplier } from "./access";
 import { compareOpname } from "./opname";
 import {
   activateBrowserSnapshot,
@@ -59,6 +61,7 @@ import type {
   Role,
   Sale,
   SaleItem,
+  PurchaseItem,
   SaleRequest,
   SaleRevision,
   SaleType,
@@ -87,7 +90,8 @@ export type PurchaseDraft = {
   supplier: string;
   nota: string;
   date: string;
-  items: { vid: string; qty: number; cost: number }[];
+  /** `vid` kosong = barang baru, pakai `name`. */
+  items: { vid: string; name?: string; qty: number; cost: number }[];
 };
 
 export type ImportProductRow = {
@@ -1281,7 +1285,67 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
+  /** Hapus barang (habis / expired) dari stok. Riwayat transaksinya tetap ada. */
+  const removeVariant = useCallback<StoreValue["removeVariant"]>((vid) => {
+    const current = getSnapshot();
+    const variant = current.products
+      .flatMap((p) => p.variants)
+      .find((v) => v.id === vid);
+    if (!variant) return { ok: false, msg: "Barang tidak ditemukan" };
+    const role = activeRole(current);
+    if (!role || current.perms[role]?.stock !== "Penuh")
+      return { ok: false, msg: "Role ini tidak boleh menghapus barang" };
+    const pending = current.approvals.some(
+      (a) =>
+        a.status === "Menunggu" &&
+        [
+          ...(a.saleRequest?.items ?? []),
+          ...(a.purchaseRequest?.items ?? []),
+        ].some((i) => i.vid === vid),
+    );
+    if (pending)
+      return {
+        ok: false,
+        msg: "Barang ini masih ada di pengajuan yang menunggu approval",
+      };
+
+    setSnapshot((prev) => ({
+      ...prev,
+      products: prev.products.map((p) => ({
+        ...p,
+        variants: p.variants.map((v) =>
+          v.id === vid ? { ...v, stock: 0, archived: true } : v,
+        ),
+      })),
+      history: [
+        ...prev.history,
+        {
+          vid,
+          date: TODAY,
+          type: "Stok" as const,
+          desc: `Barang dihapus, sisa stok ${variant.stock} dikeluarkan`,
+          user: prev.user,
+        },
+      ],
+    }));
+    return { ok: true, msg: "Barang dihapus dari stok" };
+  }, []);
+
   /* ---------------- Pembelian supplier ---------------- */
+
+  /** Pesan bila baris nota belum layak diajukan. */
+  const itemError = (items: PurchaseDraft["items"]) => {
+    if (!items.length) return "Tambahkan minimal satu barang";
+    if (items.some((i) => !i.vid && !i.name?.trim())) return "Isi nama barang";
+    if (items.some((i) => !(i.qty > 0))) return "Qty barang harus lebih dari 0";
+    const keys = items.map((i) => i.vid || i.name!.trim().toLowerCase());
+    if (new Set(keys).size !== keys.length)
+      return "Ada barang yang ditulis dua kali — gabungkan qty-nya";
+  };
+  const requestItems = (items: PurchaseDraft["items"]): PurchaseItem[] =>
+    items.map(({ vid, name, qty, cost }) =>
+      vid ? { vid, qty, cost } : { vid: uid("v"), name: name!.trim(), qty, cost },
+    );
 
   /**
    * Nota belanja supplier tidak langsung tercatat — diajukan ke Owner.
@@ -1292,8 +1356,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const current = getSnapshot();
       if (!draft.supplier.trim() || !draft.nota.trim())
         return { ok: false, msg: "Isi supplier dan no. nota" };
-      if (!draft.items.length)
-        return { ok: false, msg: "Tambahkan minimal satu barang" };
+      const invalid = itemError(draft.items);
+      if (invalid) return { ok: false, msg: invalid };
       const time = nowStamp();
 
       // Satu nota belanja = satu pengajuan approval (bukan per barang).
@@ -1315,7 +1379,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         supplier: draft.supplier.trim(),
         nota: draft.nota.trim(),
         date: draft.date,
-        items: draft.items.map((i) => ({ ...i })),
+        items: requestItems(draft.items),
       };
 
       setSnapshot((prev) => ({
@@ -1392,8 +1456,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (!p) return { ok: false, msg: "Pembelian tidak ditemukan" };
       if (!draft.supplier.trim() || !draft.nota.trim())
         return { ok: false, msg: "Isi supplier dan no. nota" };
-      if (!draft.items.length)
-        return { ok: false, msg: "Tambahkan minimal satu barang" };
+      const invalid = itemError(draft.items);
+      if (invalid) return { ok: false, msg: invalid };
       if (
         current.approvals.some(
           (a) =>
@@ -1429,7 +1493,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         supplier: draft.supplier.trim(),
         nota: draft.nota.trim(),
         date: draft.date,
-        items: draft.items.map((i) => ({ ...i })),
+        items: requestItems(draft.items),
       };
       setSnapshot((prev) => ({
         ...prev,
@@ -1460,7 +1524,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const startOpname = useCallback(() => {
     const current = getSnapshot();
     const id = nextId(current.opnames.map((o) => o.id), "SO-");
-    const lines: OpnameLine[] = current.products.flatMap((p) =>
+    const lines: OpnameLine[] = activeProducts(current.products).flatMap((p) =>
       p.variants.map((v) => ({ vid: v.id, sys: v.stock, phys: "", note: "" })),
     );
     setSnapshot((prev) => ({
@@ -2020,10 +2084,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             prev.purchases.map((p) => p.id),
             "PB-",
           );
-          const products = prev.products.map((p) => ({
+          const added = registerNewItems(prev.products, req.items);
+          const products = added.products.map((p) => ({
             ...p,
             variants: p.variants.map((v) => {
-              const item = req.items.find((i) => i.vid === v.id);
+              const item = added.items.find((i) => i.vid === v.id);
               const change = (a.costChanges ?? []).find((c) => c.vid === v.id);
               if (!item && !change) return v;
               if (change)
@@ -2037,6 +2102,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               return {
                 ...v,
                 stock: item ? v.stock + item.qty : v.stock,
+                archived: item ? false : v.archived,
                 cost: change ? change.after : v.cost,
               };
             }),
@@ -2052,13 +2118,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                 nota: req.nota,
                 supplier: req.supplier,
                 date: req.date,
-                items: req.items.map((i) => ({ ...i })),
+                items: added.items,
                 payStatus: "Belum Lunas" as const,
               },
             ],
             history: [
               ...history,
-              ...req.items.map((i) => ({
+              ...added.items.map((i) => ({
                 vid: i.vid,
                 date: req.date,
                 type: "Stok" as const,
@@ -2125,16 +2191,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             ),
           };
 
+        const added = registerNewItems(prev.products, req.items);
         const vids = new Set([
           ...purchase.items.map((i) => i.vid),
-          ...req.items.map((i) => i.vid),
+          ...added.items.map((i) => i.vid),
         ]);
-        const products = prev.products.map((p) => ({
+        const products = added.products.map((p) => ({
           ...p,
           variants: p.variants.map((v) => {
             if (!vids.has(v.id)) return v;
             const before = purchase.items.find((i) => i.vid === v.id);
-            const after = req.items.find((i) => i.vid === v.id);
+            const after = added.items.find((i) => i.vid === v.id);
             const delta = (after?.qty ?? 0) - (before?.qty ?? 0);
             if (delta !== 0)
               history.push({
@@ -2155,6 +2222,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             return {
               ...v,
               stock: v.stock + delta,
+              archived: delta > 0 ? false : v.archived,
               cost: after ? +after.cost : v.cost,
             };
           }),
@@ -2171,7 +2239,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                   nota: req.nota,
                   supplier: req.supplier,
                   date: req.date,
-                  items: req.items.map((i) => ({ ...i })),
+                  items: added.items,
                 }
               : x,
           ),
@@ -2458,6 +2526,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       requestSaleDelete,
       addProduct,
       importProducts,
+      removeVariant,
       submitChange,
       savePurchase,
       requestPurchaseLunas,
@@ -2497,6 +2566,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       requestSaleDelete,
       addProduct,
       importProducts,
+      removeVariant,
       submitChange,
       savePurchase,
       requestPurchaseLunas,
@@ -2580,6 +2650,7 @@ type StoreValue = {
     variants: VariantInput[];
   }) => Result;
   importProducts: (rows: ImportProductRow[]) => Result;
+  removeVariant: (vid: string) => Result;
   submitChange: (
     vid: string,
     changes: {

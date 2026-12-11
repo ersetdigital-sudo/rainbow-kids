@@ -5,6 +5,7 @@ import { formatDate, formatMonth, TODAY } from "@/lib/date";
 import { rp } from "@/lib/format";
 import {
   allV,
+  itemName,
   arStatus,
   saleCost,
   saleOps,
@@ -573,7 +574,7 @@ function StockTab() {
     {
       key: "name",
       label: "Barang",
-      render: (v) => `${v.pname} · ${v.name}`,
+      render: (v) => itemName(v.pname, v.name),
     },
     { key: "stock", label: "Stok", align: "right", render: (v) => v.stock },
     {

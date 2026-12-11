@@ -23,9 +23,17 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **No external credentials.** The only env var is optional `NEXT_PUBLIC_SITE_URL` (canonical URL / `sitemap.xml` / `robots.txt`); it falls back to `http://localhost:3000`.
 - **Pengaturan operasional (bukan hardcode).** `db.prefs` (`src/lib/types.ts`) menyimpan `logo` (data URL, maks 200 KB), `note` (catatan kaki invoice), `dueDays` (default jatuh tempo tempo), `minStock` (ambang stok menipis), dan `methods` (pilihan metode pembayaran) di kolom `store_settings.logo/note/due_days/min_stock/pay_methods`; `pay_methods` menyimpan daftar dipisah `|`. Dipakai oleh Dashboard, Produk & Stok, Laporan, form penjualan (jatuh tempo), pilihan metode pembayaran (Piutang & detail penjualan), dan invoice (logo + catatan kaki). Database lama butuh `supabase/migration-002-settings.sql` sekali; tanpa kolom itu `db/settings.ts#writeRow` menyimpan identitas toko saja dan mencatat `console.warn`, jadi penyimpanan data toko lain tidak ikut gagal.
 - **Biaya operasional & cadangan data.** Modul `expenses` sudah dipakai penuh: menu `/expenses` (`addExpense`/`updateExpense`/`removeExpense` di `store.tsx`) mencatat pengeluaran di luar order dan angkanya tampil di tab Biaya Laporan. Karena `saveExpenses` memakai `saveLog` (append-only), menghapus satu baris menulis ulang tabel. Pengaturan Toko juga punya cadangan JSON (`downloadJson`) dan `restoreData` yang mengganti seluruh data toko tetapi mempertahankan akun login.
-- **Impor produk.** `src/components/modules/stock/importStock.ts` membaca CSV (`;`, `,`, atau tab; judul kolom opsional) dengan urutan kategori, nama, varian, stok, modal, harga; baris dengan kategori+nama sama digabung jadi satu produk, varian yang namanya sudah ada diperbarui stok/modal/harganya.
+- **Barang masuk hanya lewat nota supplier.** Produk & Stok hanya untuk melihat. Nama barang di nota diketik bebas; yang belum ada didaftarkan saat nota disetujui (`registerNewItems` di `src/lib/calc.ts`, kategori "Umum", varian "Default", harga jual 0).
 - **Brand tidak lagi di kode.** Metadata memakai nama produk netral, judul tab mengikuti nama toko (`AppShell`), kicker `Drawer` mengambil nama toko lewat `useStoreName()`, dan inisial logo di invoice/pengaturan dihitung dari nama toko.
 - **Preview origin:** `next.config.ts` appends `3000-$BASE44_PUBLIC_HOST_SUFFIX` to `allowedDevOrigins` only when `BASE44_PREVIEW_MODE === "1"`, so the proxy origin can fetch dev assets/HMR. Unset/other values keep the original config.
 - **Verify:** `curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/` returns 200, and the container logs show live Turbopack compilation (dev source, not a prebuilt bundle).
 - **Lint:** `docker compose -f docker-compose.base44.yml exec -T web npm run lint`.
 - **Stale CSS cache:** the repo ships a `.next` cache from import time. If rules from newer parts of `src/app/globals.css` silently never load (e.g. the bell panel `.act-*` opens unstyled and lands at the end of the document), it is not a code bug: stop `web`, `rm -rf .next`, then `up -d web` to force a clean Tailwind/Turbopack compile.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
