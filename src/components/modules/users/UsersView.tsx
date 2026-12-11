@@ -81,7 +81,10 @@ export function UsersView() {
             setUserRole(i, next).then((res) => toast(res.msg));
           }}
         >
-          {(["Owner", "Admin", "Approver", "User"] as Role[]).map((r) => (
+          {/* Owner tidak bisa diberikan dari sini; Owner toko cukup satu. */}
+          {(["Owner", "Admin", "Approver", "User"] as Role[])
+            .filter((r) => r !== "Owner" || u.role === "Owner")
+            .map((r) => (
             <option key={r} value={r}>
               {r}
             </option>
