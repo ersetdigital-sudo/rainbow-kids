@@ -15,6 +15,7 @@ import { useStore, type PurchaseDraft } from "@/lib/store";
 import type { Purchase } from "@/lib/types";
 import { Badge } from "@/components/ui/Badge";
 import { Drawer } from "@/components/ui/Drawer";
+import { Icon } from "@/components/ui/Icon";
 import { MoneyInput, NumberInput } from "@/components/ui/NumericInput";
 import { Picker } from "@/components/ui/Picker";
 
@@ -107,29 +108,35 @@ export function PurchaseFormDrawer({
           </>
         }
       >
-        <div className="sim mb-4">
-          {purchase ? (
-            <>
-              Revisi nota <b>{purchase.id}</b> ({purchase.supplier}). Setelah Owner
-              menyetujui, qty barang menyesuaikan stok dan harga modal mengikuti
-              harga baru di nota ini.
-            </>
-          ) : (
-            <>
-              Tip: salin isi nota/struk baris per baris. Menyimpan mengajukan nota
-              ke Owner — pembelian, tambahan stok, dan harga modal baru tercatat
-              setelah disetujui.
-            </>
-          )}
+        <div
+          className="flex gap-2.5 rounded-2xl p-3 mb-4 text-[12px]"
+          style={{ background: "var(--acs)", color: "#7a5800" }}
+        >
+          <Icon name="purch" className="w-4 h-4 flex-none mt-0.5" />
+          <p>
+            {purchase ? (
+              <>
+                Revisi nota <b>{purchase.id}</b> ({purchase.supplier}). Setelah Owner
+                menyetujui, stok dan harga modal mengikuti isi nota ini.
+              </>
+            ) : (
+              <>
+                Salin isi nota baris per baris. Stok dan harga modal baru tercatat
+                setelah Owner menyetujui.
+              </>
+            )}
+          </p>
         </div>
 
-        <div className="grid sm:grid-cols-3 gap-3">
-          <div>
+        <div
+          className="grid grid-cols-2 gap-3 rounded-2xl p-3.5"
+          style={{ background: "#f5f7fb" }}
+        >
+          <div className="col-span-2">
             <label className="f">Supplier</label>
             <button
               type="button"
-              className="btn w-full justify-between"
-              style={{ height: 38 }}
+              className="btn w-full justify-between !h-12 !rounded-xl"
               onClick={() => setPickerOpen(true)}
             >
               <span
@@ -146,75 +153,66 @@ export function PurchaseFormDrawer({
               <span aria-hidden="true">▾</span>
             </button>
           </div>
-          <div>
-            <label className="f">No. nota / struk</label>
+          <div className="min-w-0">
+            <label className="f" htmlFor="nota-no">No. nota / struk</label>
             <input
+              id="nota-no"
+              className="!h-12 !rounded-xl !bg-white"
               value={draft.nota}
               onChange={(e) => setDraft({ ...draft, nota: e.target.value })}
             />
           </div>
-          <div>
-            <label className="f">Tanggal nota</label>
+          <div className="min-w-0">
+            <label className="f" htmlFor="nota-date">Tanggal nota</label>
             <input
+              id="nota-date"
               type="date"
+              className="!h-12 !rounded-xl !bg-white w-full min-w-0 !px-2"
               value={draft.date}
               onChange={(e) => setDraft({ ...draft, date: e.target.value })}
             />
           </div>
         </div>
 
-        <div className="dsec">Daftar barang</div>
+        <div className="flex items-center justify-between mt-6 mb-3">
+          <h3 className="font-extrabold text-[15px]" style={{ color: "var(--nv)" }}>
+            Daftar barang
+          </h3>
+          <span className="bd b-in">{draft.items.length} jenis</span>
+        </div>
         <datalist id="nota-barang">
           {activeProducts(db.products).flatMap((p) => p.variants).map((v) => (
             <option key={v.id} value={variantLabel(db, v.id)} />
           ))}
         </datalist>
-        <div className="space-y-2">
+        <div className="space-y-3">
           {draft.items.map((it, i) => {
             const stock = variants.find((v) => v.id === it.vid)?.stock;
             const last = lastPurchaseOf(db, it.vid, purchase?.id);
             const delta = last ? it.cost - last.cost : 0;
             const pct = last && last.cost ? (delta / last.cost) * 100 : 0;
+            const named = Boolean((it.name ?? "").trim());
             return (
-              <div key={i}>
-                <div className="grid grid-cols-12 gap-2 items-end">
-                  <div className="col-span-12 sm:col-span-6">
-                    <label className="f" htmlFor={`nota-barang-${i}`}>
-                      Nama barang
-                    </label>
-                    <input
-                      id={`nota-barang-${i}`}
-                      list="nota-barang"
-                      value={it.name ?? ""}
-                      placeholder="Ketik nama barang"
-                      onChange={(e) => {
-                        const v = matchVariant(db.products, e.target.value);
-                        setItem(i, {
-                          name: e.target.value,
-                          vid: v?.id ?? "",
-                          ...(v ? { cost: v.cost } : {}),
-                        });
-                      }}
-                    />
-                  </div>
-                  <div className="col-span-3 sm:col-span-2">
-                    <label className="f">Qty</label>
-                    <NumberInput
-                      value={it.qty}
-                      onChange={(qty) => setItem(i, { qty })}
-                    />
-                  </div>
-                  <div className="col-span-7 sm:col-span-3">
-                    <label className="f">Harga kulak</label>
-                    <MoneyInput
-                      value={it.cost}
-                      onChange={(cost) => setItem(i, { cost })}
-                    />
-                  </div>
-                  <div className="col-span-2 sm:col-span-1">
+              <div
+                key={i}
+                className="rounded-2xl overflow-hidden bg-white"
+                style={{
+                  border: "1px solid var(--ln)",
+                  boxShadow: "0 1px 2px rgba(4,18,63,0.05)",
+                }}
+              >
+                <div className="p-3.5">
+                  <div className="flex items-center justify-between mb-2.5">
+                    <span
+                      className="grid place-items-center w-7 h-7 rounded-lg text-[12px] font-extrabold"
+                      style={{ background: "#04123f", color: "#fec40b" }}
+                    >
+                      {i + 1}
+                    </span>
                     <button
                       type="button"
-                      className="btn s d w-full justify-center"
+                      className="grid place-items-center w-9 h-9 rounded-xl transition hover:bg-[#fdecec] disabled:opacity-30 disabled:pointer-events-none"
+                      style={{ color: "var(--er)" }}
                       disabled={draft.items.length < 2}
                       onClick={() =>
                         setDraft((d) => ({
@@ -222,45 +220,98 @@ export function PurchaseFormDrawer({
                           items: d.items.filter((_, idx) => idx !== i),
                         }))
                       }
-                      aria-label="Hapus baris"
+                      aria-label={`Hapus barang ${i + 1}`}
                     >
-                      ✕
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5" /></svg>
                     </button>
                   </div>
-                </div>
-                {(it.name ?? "").trim() && (
-                  <div className="text-[11.5px] mt-1" style={{ color: "var(--mu)" }}>
-                    {stock === undefined
-                      ? "Barang baru — masuk Produk & Stok setelah disetujui."
-                      : purchase
-                        ? `Sisa stok saat ini ${stock}`
-                        : `Sisa stok ${stock} → ${stock + it.qty} setelah disetujui`}
-                  </div>
-                )}
-                {last && (
-                  <div className="text-[11.5px] mt-1" style={{ color: "var(--mu)" }}>
-                    Harga beli terakhir {rp(last.cost)} ({formatDate(last.date)}{" "}
-                    · {last.nota}){" "}
-                    {delta !== 0 && (
-                      <span
-                        style={{
-                          color: delta > 0 ? "var(--er)" : "var(--ok)",
+                  <div className="grid grid-cols-12 gap-2.5">
+                    <div className="col-span-12">
+                      <label className="f" htmlFor={`nota-barang-${i}`}>
+                        Nama barang
+                      </label>
+                      <input
+                        id={`nota-barang-${i}`}
+                        list="nota-barang"
+                        className="!h-12 !rounded-xl"
+                        value={it.name ?? ""}
+                        placeholder="Ketik nama barang"
+                        onChange={(e) => {
+                          const v = matchVariant(db.products, e.target.value);
+                          setItem(i, {
+                            name: e.target.value,
+                            vid: v?.id ?? "",
+                            ...(v ? { cost: v.cost } : {}),
+                          });
                         }}
-                      >
-                        · {delta > 0 ? "naik" : "turun"} {rp(Math.abs(delta))} (
-                        {Math.abs(pct).toFixed(1)}%)
-                      </span>
-                    )}
-                    {delta === 0 && <span> · sama</span>}
+                      />
+                    </div>
+                    <div className="col-span-4">
+                      <label className="f">Qty</label>
+                      <NumberInput
+                        aria-label={`Qty barang ${i + 1}`}
+                        className="!h-12 !rounded-xl text-center font-bold"
+                        value={it.qty}
+                        onChange={(qty) => setItem(i, { qty })}
+                      />
+                    </div>
+                    <div className="col-span-8">
+                      <label className="f">Harga kulak / pcs</label>
+                      <MoneyInput
+                        aria-label={`Harga kulak barang ${i + 1}`}
+                        className="!h-12 !rounded-xl font-bold"
+                        value={it.cost}
+                        onChange={(cost) => setItem(i, { cost })}
+                      />
+                    </div>
                   </div>
-                )}
+                </div>
+
+                <div
+                  className="flex items-end justify-between gap-3 px-3.5 py-3"
+                  style={{ background: "#f7f8fc", borderTop: "1px solid var(--ln)" }}
+                >
+                  <div className="min-w-0 text-[11.5px] space-y-1" style={{ color: "var(--mu)" }}>
+                    {!named && <div>Isi nama barang</div>}
+                    {named && stock === undefined && (
+                      <span className="bd b-wa">Barang baru</span>
+                    )}
+                    {named && stock !== undefined && (
+                      <div>
+                        {purchase
+                          ? `Sisa stok saat ini ${stock}`
+                          : `Sisa stok ${stock} → ${stock + it.qty}`}
+                      </div>
+                    )}
+                    {last && (
+                      <div>
+                        Terakhir {rp(last.cost)} ({formatDate(last.date)} · {last.nota}){" "}
+                        {delta !== 0 ? (
+                          <span style={{ color: delta > 0 ? "var(--er)" : "var(--ok)" }}>
+                            {delta > 0 ? "naik" : "turun"} {rp(Math.abs(delta))} (
+                            {Math.abs(pct).toFixed(1)}%)
+                          </span>
+                        ) : (
+                          <span>sama</span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <div className="text-right flex-none">
+                    <div className="text-[11px]" style={{ color: "var(--mu)" }}>Subtotal</div>
+                    <div className="num text-[17px] font-extrabold" style={{ color: "var(--nv)" }}>
+                      {rp(it.qty * it.cost)}
+                    </div>
+                  </div>
+                </div>
               </div>
             );
           })}
         </div>
         <button
           type="button"
-          className="btn s mt-2"
+          className="mt-3 w-full rounded-2xl py-3 text-[13px] font-bold transition hover:border-[#c99300] hover:bg-[#fffaf0]"
+          style={{ border: "1.5px dashed #cfd5e2", color: "var(--in)" }}
           onClick={() =>
             setDraft((d) => ({
               ...d,
@@ -271,20 +322,27 @@ export function PurchaseFormDrawer({
           + Tambah barang
         </button>
 
-        <div className="calcbox">
-          <div className="flex justify-between font-bold text-base">
-            <span>Total pembelian</span>
-            <span className="num gold">{rp(total)}</span>
+        <div
+          className="mt-4 rounded-3xl p-5 text-white"
+          style={{ background: "linear-gradient(135deg, #04123f, #0e2160)" }}
+        >
+          <div className="flex items-end justify-between gap-3">
+            <div className="text-[12px] text-white/70">
+              Total pembelian
+              <div>{draft.items.reduce((a, i) => a + i.qty, 0)} pcs</div>
+            </div>
+            <div className="num text-[26px] font-extrabold" style={{ color: "#fec40b" }}>
+              {rp(total)}
+            </div>
           </div>
           {diff.length > 0 && (
-            <div className="text-xs mt-2 gold">
-              {diff.length} barang punya harga satuan berbeda dari harga modal saat
-              ini. Perubahan harga modal ikut diajukan dalam approval nota ini.
+            <div className="mt-3 border-t border-white/15 pt-2 text-[12px]" style={{ color: "#fec40b" }}>
+              {diff.length} barang harganya berbeda dari harga modal saat ini.
+              Perubahan ikut diajukan dalam approval.
             </div>
           )}
-          <div className="text-xs mt-2 muted">
-            Status pembayaran awal: <b>Belum Lunas</b>. Penandaan lunas juga
-            memerlukan approval Owner.
+          <div className="mt-2 text-[12px] text-white/60">
+            Status bayar awal: <b>Belum Lunas</b>. Pelunasan juga butuh approval Owner.
           </div>
         </div>
       </Drawer>

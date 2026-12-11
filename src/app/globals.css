@@ -2054,6 +2054,93 @@ table.t {
   opacity: 0.7;
 }
 
+/* HP: filter jadi kisi rapi dan semua status terlihat tanpa digeser. */
+@media (max-width: 639px) {
+  .ar-toolbar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .ar-search,
+  .ar-dates,
+  .ar-toolbar > .btn {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
+  .ar-search input {
+    height: 46px;
+    border-radius: 14px;
+  }
+  .ar-dates {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+    padding: 10px;
+    border-radius: 16px;
+    background: #f5f7fb;
+  }
+  .ar-dates label {
+    min-width: 0;
+  }
+  .ar-dates input {
+    width: 100%;
+    min-width: 0;
+    height: 42px;
+    padding: 0 8px;
+    border-radius: 12px;
+    background: #fff;
+    font-size: 13px;
+  }
+  .ar-toolbar > .btn {
+    justify-content: center;
+    height: 40px;
+    border-radius: 12px;
+  }
+  .ar-pills {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 14px 16px;
+    overflow: visible;
+  }
+  .ar-pills button {
+    justify-content: space-between;
+    min-width: 0;
+    min-height: 48px;
+    padding: 8px 8px 8px 12px;
+    border-radius: 14px;
+    background: #fff;
+    border-color: var(--ln);
+    color: var(--nv);
+    white-space: normal;
+    text-align: left;
+    line-height: 1.25;
+  }
+  .ar-pills button:first-child {
+    grid-column: 1 / -1;
+  }
+  .ar-pills button.on {
+    background: var(--nv);
+    border-color: var(--nv);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(4, 18, 63, 0.22);
+  }
+  .ar-pills button b {
+    flex: none;
+    display: grid;
+    place-items: center;
+    min-width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    background: #f2f5fa;
+    opacity: 1;
+  }
+  .ar-pills button.on b {
+    background: var(--gd);
+    color: var(--nv);
+  }
+}
+
 @media (min-width: 768px) {
   .ar-hero {
     grid-template-columns: 1.05fr 1fr;

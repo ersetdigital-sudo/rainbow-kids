@@ -172,6 +172,12 @@ export function findVariant(
 export const itemName = (product: string, variant: string) =>
   !variant.trim() || variant === "Default" ? product : `${product} · ${variant}`;
 
+/** Perubahan qty yang tertulis di keterangan riwayat ("+10", "−2"); null bila tidak ada. */
+export function qtyDelta(desc: string): number | null {
+  const m = desc.match(/(?:^|\s)([+−-])(\d+)(?=\s|$)/);
+  return m ? (m[1] === "+" ? 1 : -1) * Number(m[2]) : null;
+}
+
 export function variantLabel(db: DB, vid: string): string {
   const v = findVariant(db, vid);
   return v ? itemName(v.product.name, v.name) : vid;

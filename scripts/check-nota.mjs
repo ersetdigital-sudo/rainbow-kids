@@ -13,7 +13,7 @@ for (const name of ["calc", "date"]) {
   }).outputText;
   fs.writeFileSync(path.join(out, `${name}.mjs`), js.replaceAll('"./date"', '"./date.mjs"'));
 }
-const { registerNewItems, matchVariant, itemName } = await import(
+const { registerNewItems, matchVariant, itemName, qtyDelta } = await import(
   pathToFileURL(path.join(out, "calc.mjs"))
 );
 
@@ -36,6 +36,11 @@ assert.equal(back.products[0].variants[0].archived, false);
 
 // Varian tanpa nama (data lama) tidak menyisakan titik.
 assert.equal(itemName("NIKE", ""), "NIKE");
+
+// Angka masuk/keluar di riwayat; nomor invoice/nota tidak ikut terbaca.
+assert.equal(qtyDelta("Hapus INV-2612-0003 +1 (dibatalkan)"), 1);
+assert.equal(qtyDelta("Penjualan INV-2612-0001 −2"), -2);
+assert.equal(qtyDelta("Harga modal (nota ZZ-1): Rp 1 → Rp 2"), null);
 
 fs.rmSync(out, { recursive: true, force: true });
 console.log("check-nota: OK");
