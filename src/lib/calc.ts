@@ -178,6 +178,13 @@ export function qtyDelta(desc: string): number | null {
   return m ? (m[1] === "+" ? 1 : -1) * Number(m[2]) : null;
 }
 
+/** Role Owner terkunci untuk akun sendiri dan Owner aktif terakhir (server juga menjaga). */
+export function ownerLocked(db: Pick<DB, "users" | "user">, u: DB["users"][number]) {
+  if (u.role !== "Owner") return false;
+  if (db.user.trim() === `${u.name} (${u.role})`) return true;
+  return u.active && db.users.filter((x) => x.role === "Owner" && x.active).length <= 1;
+}
+
 export function variantLabel(db: DB, vid: string): string {
   const v = findVariant(db, vid);
   return v ? itemName(v.product.name, v.name) : vid;

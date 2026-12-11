@@ -27,6 +27,7 @@ import {
   discountOf,
   itemsSub,
   overdueSales,
+  ownerLocked,
   purchaseTotal,
   registerNewItems,
   saleBelongsToCustomer,
@@ -2365,8 +2366,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     async (index, role) => {
       const user = getSnapshot().users[index];
       if (!user) return { ok: false, msg: "Pengguna tidak ditemukan" };
-      if (user.role === "Owner")
-        return { ok: false, msg: "Role Owner tidak bisa diubah" };
+      if (ownerLocked(getSnapshot(), user))
+        return { ok: false, msg: "Role Owner ini tidak bisa diubah" };
 
       if (configured) {
         const res = await patchAccount({ email: user.email, role });
@@ -2444,7 +2445,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [configured],
   );
 
-  /** Ubah nama, email, dan role pengguna. Role Owner tidak bisa diturunkan. */
+  /** Ubah nama, email, dan role pengguna. */
   const updateUser = useCallback<StoreValue["updateUser"]>(
     async (index, patch) => {
       const name = patch.name.trim();
@@ -2462,10 +2463,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         )
       )
         return { ok: false, msg: "Email itu sudah dipakai pengguna lain" };
-      if (user.role === "Owner" && patch.role !== "Owner")
-        return { ok: false, msg: "Role Owner tidak bisa diubah" };
+      if (patch.role !== "Owner" && ownerLocked(getSnapshot(), user))
+        return { ok: false, msg: "Role Owner ini tidak bisa diubah" };
 
-      const role = user.role === "Owner" ? "Owner" : patch.role;
+      const role = patch.role;
 
       if (configured) {
         const res = await patchAccount({

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useAuth } from "@/lib/auth";
+import { ownerLocked } from "@/lib/calc";
 import { useStore } from "@/lib/store";
 import { resetAccountPassword } from "@/lib/users";
 import { Drawer } from "@/components/ui/Drawer";
@@ -31,7 +32,8 @@ export function EditUserDrawer({
   const [newPassword, setNewPassword] = useState("");
   const [pwBusy, setPwBusy] = useState(false);
   const [pwError, setPwError] = useState("");
-  const locked = user?.role === "Owner";
+  const { db } = useStore();
+  const locked = user ? ownerLocked(db, user) : false;
 
   /** Owner menetapkan password baru untuk akun ini (reset bila lupa). */
   const resetPassword = async () => {
@@ -103,7 +105,10 @@ export function EditUserDrawer({
             {locked ? (
               <option value="Owner">Owner</option>
             ) : (
-              ROLE_OPTIONS.map((r) => (
+              [
+                ...(user?.role === "Owner" ? [{ value: "Owner" as Role, label: "Owner" }] : []),
+                ...ROLE_OPTIONS,
+              ].map((r) => (
                 <option key={r.value} value={r.value}>
                   {r.label}
                 </option>

@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EditUserDrawer } from "./EditUserDrawer";
 import { InviteUserDrawer } from "./InviteUserDrawer";
 import type { AppUser, ModuleKey, Role } from "@/lib/types";
+import { ownerLocked } from "@/lib/calc";
 
 const MODULES: [ModuleKey, string][] = [
   ["dash", "Dashboard"],
@@ -74,7 +75,7 @@ export function UsersView() {
         <select
           className="w-28"
           value={u.role}
-          disabled={u.role === "Owner"}
+          disabled={ownerLocked(db, u)}
           onChange={(e) => {
             const next = e.target.value as Role;
             setUserRole(i, next).then((res) => toast(res.msg));

@@ -13,7 +13,7 @@ for (const name of ["calc", "date"]) {
   }).outputText;
   fs.writeFileSync(path.join(out, `${name}.mjs`), js.replaceAll('"./date"', '"./date.mjs"'));
 }
-const { registerNewItems, matchVariant, itemName, qtyDelta } = await import(
+const { registerNewItems, matchVariant, itemName, qtyDelta, ownerLocked } = await import(
   pathToFileURL(path.join(out, "calc.mjs"))
 );
 
@@ -41,6 +41,13 @@ assert.equal(itemName("NIKE", ""), "NIKE");
 assert.equal(qtyDelta("Hapus INV-2612-0003 +1 (dibatalkan)"), 1);
 assert.equal(qtyDelta("Penjualan INV-2612-0001 −2"), -2);
 assert.equal(qtyDelta("Harga modal (nota ZZ-1): Rp 1 → Rp 2"), null);
+
+// Owner: akun sendiri & Owner terakhir terkunci, Owner lain boleh diubah.
+const a = { name: "A", role: "Owner", active: true };
+const bb = { name: "B", role: "Owner", active: true };
+assert.equal(ownerLocked({ users: [a, bb], user: "A (Owner)" }, a), true);
+assert.equal(ownerLocked({ users: [a, bb], user: "A (Owner)" }, bb), false);
+assert.equal(ownerLocked({ users: [a], user: "" }, a), true);
 
 fs.rmSync(out, { recursive: true, force: true });
 console.log("check-nota: OK");
