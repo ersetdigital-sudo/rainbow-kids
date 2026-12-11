@@ -234,7 +234,7 @@ export function InvoiceView({ invoiceId }: { invoiceId?: string }) {
       />
 
       <div className="invwrap" ref={wrapRef}>
-        {/* Lembar 1: surat jalan, tanpa harga. */}
+        {/* Lembar 1: surat jalan. */}
         <div className={`a4${doc === "faktur" ? " skip-print" : ""}`} style={{ zoom }}>
           {header("SURAT JALAN", false)}
           <div style={{ display: "flex", justifyContent: "space-between", margin: "18px 0" }}>
@@ -253,7 +253,7 @@ export function InvoiceView({ invoiceId }: { invoiceId?: string }) {
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
               <tr style={{ background: "#F5F7FB" }}>
-                {["No", "Barang", "Qty"].map((h, i) => (
+                {["No", "Barang", "Qty", "Harga", "Jumlah"].map((h, i) => (
                   <th key={h} style={{ padding: 8, textAlign: i > 1 ? "right" : "left", fontSize: 10.5, textTransform: "uppercase" }}>
                     {h}
                   </th>
@@ -266,6 +266,8 @@ export function InvoiceView({ invoiceId }: { invoiceId?: string }) {
                   <td style={{ padding: 8 }}>{k + 1}</td>
                   <td style={{ padding: 8 }}>{variantLabel(db, i.vid)}</td>
                   <td style={{ padding: 8, textAlign: "right" }}>{i.qty}</td>
+                  <td style={{ padding: 8, textAlign: "right" }}>{rp(i.price)}</td>
+                  <td style={{ padding: 8, textAlign: "right" }}>{rp(i.qty * i.price)}</td>
                 </tr>
               ))}
               <tr style={{ fontWeight: 800, borderTop: "2px solid #111" }}>
@@ -274,7 +276,23 @@ export function InvoiceView({ invoiceId }: { invoiceId?: string }) {
                 <td style={{ padding: 8, textAlign: "right" }}>
                   {sale.items.reduce((a, i) => a + i.qty, 0)}
                 </td>
+                <td style={{ padding: 8 }} />
+                <td style={{ padding: 8, textAlign: "right" }}>{rp(saleSub(sale))}</td>
               </tr>
+              {saleDiscount(sale) > 0 && (
+                <>
+                  <tr>
+                    <td colSpan={4} style={{ padding: "4px 8px", textAlign: "right" }}>
+                      Diskon{sale.discountNote ? ` (${sale.discountNote})` : ""}
+                    </td>
+                    <td style={{ padding: "4px 8px", textAlign: "right" }}>− {rp(saleDiscount(sale))}</td>
+                  </tr>
+                  <tr style={{ fontWeight: 800 }}>
+                    <td colSpan={4} style={{ padding: "4px 8px", textAlign: "right" }}>Total</td>
+                    <td style={{ padding: "4px 8px", textAlign: "right" }}>{rp(saleTotal(sale))}</td>
+                  </tr>
+                </>
+              )}
             </tbody>
           </table>
 
