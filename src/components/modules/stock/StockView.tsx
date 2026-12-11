@@ -36,6 +36,11 @@ export function StockView() {
 
   const variants = useMemo(() => allV(db), [db]);
   const [deleting, setDeleting] = useState<FlatVariant | null>(null);
+  const pendingDelete = new Set(
+    db.approvals
+      .filter((a) => a.kind === "variantDelete" && a.status === "Menunggu")
+      .map((a) => a.vid),
+  );
 
   const minStock = db.prefs.minStock;
 
@@ -139,9 +144,10 @@ export function StockView() {
           <button
             type="button"
             className="btn s soft-danger"
+            disabled={pendingDelete.has(v.id)}
             onClick={() => setDeleting(v)}
           >
-            Hapus
+            {pendingDelete.has(v.id) ? "Menunggu approval" : "Hapus"}
           </button>
         </div>
       ),
@@ -282,12 +288,12 @@ export function StockView() {
         title={`Hapus ${deleting ? itemName(deleting.pname, deleting.name) : ""}?`}
         description={
           <>
-            Sisa stok <b>{deleting?.stock}</b> dikeluarkan dan barang tidak
-            muncul lagi di stok maupun penjualan. Riwayat invoice dan nota tetap
-            tersimpan.
+            Pengajuan dikirim untuk approval. Setelah disetujui, sisa stok{" "}
+            <b>{deleting?.stock}</b> dikeluarkan dan barang tidak muncul lagi.
+            Riwayat invoice dan nota tetap tersimpan.
           </>
         }
-        confirmLabel="Hapus barang"
+        confirmLabel="Ajukan hapus"
         danger
         onConfirm={() => {
           if (deleting) toast(removeVariant(deleting.id).msg);

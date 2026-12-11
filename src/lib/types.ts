@@ -160,7 +160,8 @@ export type ApprovalKind =
   | "supplier"
   | "supplierEdit"
   | "supplierDelete"
-  | "saleDelete";
+  | "saleDelete"
+  | "variantDelete";
 
 /** Satu field data toko yang diusulkan berubah lewat approval. */
 export type CustomerChange = {

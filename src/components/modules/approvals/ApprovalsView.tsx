@@ -117,7 +117,7 @@ export function ApprovalsView({ focusId = null }: { focusId?: string | null }) {
 
   const fmt = (a: Approval, v: string | number) => {
     if (a.field === "name") return String(v);
-    if (a.kind === "purchase") return String(v);
+    if (a.kind === "purchase" || a.kind === "variantDelete") return String(v);
     if (
       a.kind === "customer" ||
       a.kind === "customerEdit" ||
@@ -256,6 +256,8 @@ export function ApprovalsView({ focusId = null }: { focusId?: string | null }) {
                                         ? "Pengajuan hapus supplier disetujui"
                                         : a.kind === "saleDelete"
                                           ? "Order dihapus — stok dikembalikan"
+                                          : a.kind === "variantDelete"
+                                          ? "Barang dihapus dari stok"
                                           : "Perubahan disetujui & diterapkan",
                   );
                 }}

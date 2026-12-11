@@ -1285,7 +1285,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
-  /** Hapus barang (habis / expired) dari stok. Riwayat transaksinya tetap ada. */
+  /** Ajukan hapus barang (habis / expired); baru hilang setelah disetujui. */
   const removeVariant = useCallback<StoreValue["removeVariant"]>((vid) => {
     const current = getSnapshot();
     const variant = current.products
@@ -1293,8 +1293,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       .find((v) => v.id === vid);
     if (!variant) return { ok: false, msg: "Barang tidak ditemukan" };
     const role = activeRole(current);
-    if (!role || current.perms[role]?.stock !== "Penuh")
+    const level = role ? current.perms[role]?.stock : undefined;
+    if (level !== "Penuh" && level !== "Ajukan")
       return { ok: false, msg: "Role ini tidak boleh menghapus barang" };
+    if (
+      current.approvals.some(
+        (a) => a.kind === "variantDelete" && a.vid === vid && a.status === "Menunggu",
+      )
+    )
+      return { ok: false, msg: "Pengajuan hapus barang ini sudah menunggu approval" };
     const pending = current.approvals.some(
       (a) =>
         a.status === "Menunggu" &&
@@ -1309,26 +1316,25 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         msg: "Barang ini masih ada di pengajuan yang menunggu approval",
       };
 
+    const time = nowStamp();
     setSnapshot((prev) => ({
       ...prev,
-      products: prev.products.map((p) => ({
-        ...p,
-        variants: p.variants.map((v) =>
-          v.id === vid ? { ...v, stock: 0, archived: true } : v,
-        ),
-      })),
-      history: [
-        ...prev.history,
+      approvals: [
+        ...prev.approvals,
         {
+          id: nextId(prev.approvals.map((a) => a.id), "AP-"),
+          kind: "variantDelete" as const,
+          type: "Hapus barang",
           vid,
-          date: TODAY,
-          type: "Stok" as const,
-          desc: `Barang dihapus, sisa stok ${variant.stock} dikeluarkan`,
+          before: `Stok ${variant.stock}`,
+          after: "Dihapus",
           user: prev.user,
+          time,
+          status: "Menunggu" as const,
         },
       ],
     }));
-    return { ok: true, msg: "Barang dihapus dari stok" };
+    return { ok: true, msg: "Pengajuan hapus barang dikirim — menunggu approval" };
   }, []);
 
   /* ---------------- Pembelian supplier ---------------- */
@@ -2246,6 +2252,41 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           approvals: prev.approvals.map((x) =>
             x.id === id
               ? { ...x, status: "Disetujui" as const, by: prev.user, decidedAt }
+              : x,
+          ),
+        };
+      }
+
+      if (a.kind === "variantDelete") {
+        const variant = prev.products
+          .flatMap((p) => p.variants)
+          .find((v) => v.id === a.vid);
+        const remove = ok && variant;
+        return {
+          ...prev,
+          products: remove
+            ? prev.products.map((p) => ({
+                ...p,
+                variants: p.variants.map((v) =>
+                  v.id === a.vid ? { ...v, stock: 0, archived: true } : v,
+                ),
+              }))
+            : prev.products,
+          history: remove
+            ? [
+                ...prev.history,
+                {
+                  vid: variant.id,
+                  date: TODAY,
+                  type: "Stok" as const,
+                  desc: `Barang dihapus, sisa stok ${variant.stock} dikeluarkan`,
+                  user: prev.user,
+                },
+              ]
+            : prev.history,
+          approvals: prev.approvals.map((x) =>
+            x.id === id
+              ? { ...x, status: ok ? "Disetujui" : "Ditolak", by: prev.user, decidedAt }
               : x,
           ),
         };

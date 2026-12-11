@@ -39,6 +39,7 @@ const KIND_META: Record<
   supplierEdit: { label: "Ubah Supplier", icon: "purch" },
   supplierDelete: { label: "Hapus Supplier", icon: "purch" },
   saleDelete: { label: "Hapus Penjualan", icon: "sales" },
+  variantDelete: { label: "Hapus Barang", icon: "stock" },
 };
 
 /** Jenis approval yang punya drawer detail (sama dengan tombol Detail di /approvals). */
@@ -224,6 +225,12 @@ function approvalActivity(db: DB, a: Approval): ActivityItem {
         detail: a.reason ? `Alasan: ${a.reason}` : "Snapshot order tersimpan",
       };
     }
+    case "variantDelete":
+      return {
+        ...base,
+        summary: variantLabel(db, a.vid ?? ""),
+        detail: `${a.before} → ${a.after}`,
+      };
     default: {
       const detail =
         a.field === "name"
