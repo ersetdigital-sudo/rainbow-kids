@@ -2,7 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useAuth } from "@/lib/auth";
+import {
+  readRecoveryHash,
+  requestPasswordReset,
+  saveRecoveredPassword,
+  useAuth,
+} from "@/lib/auth";
 
 /** Layar masuk saat Supabase aktif. */
 export function LoginScreen() {
@@ -13,7 +18,14 @@ export function LoginScreen() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [recovery, setRecovery] = useState(readRecoveryHash);
+  const [mode, setMode] = useState<"login" | "forgot" | "reset">(
+    recovery && !recovery.expired ? "reset" : "login",
+  );
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState(
+    recovery?.expired ? "Link reset sudah tidak berlaku. Minta link baru." : "",
+  );
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -38,7 +50,30 @@ export function LoginScreen() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setNotice("");
     setBusy(true);
+
+    if (mode !== "login") {
+      const res =
+        mode === "forgot"
+          ? await requestPasswordReset(email)
+          : recovery && !recovery.expired
+            ? await saveRecoveredPassword(recovery, password)
+            : { ok: false, msg: "Link reset sudah tidak berlaku. Minta link baru." };
+      setBusy(false);
+      if (!res.ok) {
+        setError(res.msg);
+        return;
+      }
+      setNotice(res.msg);
+      if (mode === "reset") {
+        window.history.replaceState(null, "", window.location.pathname);
+        setRecovery(null);
+        setPassword("");
+        setMode("login");
+      }
+      return;
+    }
 
     if (needsOwner) {
       const res = await fetch("/api/bootstrap", {
@@ -67,6 +102,13 @@ export function LoginScreen() {
     // Sesi aktif: StoreProvider membaca data toko, AppShell menahan dashboard
     // sampai siap, lalu halaman dashboard yang ditampilkan.
     router.replace("/");
+  };
+
+  const switchMode = (next: "login" | "forgot") => {
+    setMode(next);
+    setError("");
+    setNotice("");
+    setPassword("");
   };
 
   const field = "!h-12 !rounded-xl !text-[14px]";
@@ -107,12 +149,22 @@ export function LoginScreen() {
             RK
           </div>
           <h1 className="text-[26px] font-extrabold leading-tight" style={{ color: "var(--nv)" }}>
-            {needsOwner ? "Buat akun Owner" : "Selamat datang"}
+            {needsOwner
+              ? "Buat akun Owner"
+              : mode === "forgot"
+                ? "Lupa password"
+                : mode === "reset"
+                  ? "Password baru"
+                  : "Selamat datang"}
           </h1>
           <p className="text-[13px] mt-1.5 mb-6" style={{ color: "var(--mu)" }}>
             {needsOwner
               ? "Toko ini belum punya akun. Buat akun Owner pertama."
-              : "Masuk dengan email & password yang dibuat Owner."}
+              : mode === "forgot"
+                ? "Isi email akunmu, nanti dikirim link untuk membuat password baru."
+                : mode === "reset"
+                  ? "Buat password baru untuk akunmu."
+                  : "Masuk dengan email & password yang dibuat Owner."}
           </p>
 
           {!tableReady && (
@@ -140,6 +192,7 @@ export function LoginScreen() {
             </div>
           )}
 
+          {mode !== "reset" && (<>
           <label className="f" htmlFor="login-email">Email</label>
           <input
             id="login-email"
@@ -153,16 +206,21 @@ export function LoginScreen() {
             required
           />
 
-          <label className="f mt-4" htmlFor="login-password">Password</label>
+          </>)}
+
+          {mode !== "forgot" && (<>
+          <label className="f mt-4" htmlFor="login-password">
+            {mode === "reset" ? "Password baru" : "Password"}
+          </label>
           <div className="relative">
             <input
               id="login-password"
               className={`${field} !pr-24`}
               type={showPassword ? "text" : "password"}
-              autoComplete={needsOwner ? "new-password" : "current-password"}
+              autoComplete={needsOwner || mode === "reset" ? "new-password" : "current-password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder={needsOwner ? "Minimal 6 karakter" : "Password"}
+              placeholder={needsOwner || mode === "reset" ? "Minimal 6 karakter" : "Password"}
               disabled={busy}
               required
             />
@@ -176,6 +234,17 @@ export function LoginScreen() {
               {showPassword ? "Sembunyi" : "Lihat"}
             </button>
           </div>
+          </>)}
+
+          {notice && (
+            <div
+              role="status"
+              className="text-[12.5px] mt-3 rounded-xl px-3 py-2"
+              style={{ background: "var(--wab)", color: "var(--wa)" }}
+            >
+              {notice}
+            </div>
+          )}
 
           {error && (
             <div
@@ -192,8 +261,28 @@ export function LoginScreen() {
             className="btn p w-full justify-center mt-6 !h-12 !rounded-xl !text-[14px]"
             disabled={busy}
           >
-            {busy ? "Memproses..." : needsOwner ? "Buat akun & masuk" : "Masuk"}
+            {busy
+              ? "Memproses..."
+              : needsOwner
+                ? "Buat akun & masuk"
+                : mode === "forgot"
+                  ? "Kirim link"
+                  : mode === "reset"
+                    ? "Simpan password"
+                    : "Masuk"}
           </button>
+
+          {!needsOwner && mode !== "reset" && (
+            <button
+              type="button"
+              className="block mx-auto mt-4 text-[13px] font-bold"
+              style={{ color: "var(--mu)" }}
+              onClick={() => switchMode(mode === "login" ? "forgot" : "login")}
+              disabled={busy}
+            >
+              {mode === "login" ? "Lupa password?" : "Kembali ke halaman masuk"}
+            </button>
+          )}
         </form>
       </main>
     </div>
