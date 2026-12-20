@@ -79,6 +79,8 @@ export type SaleItem = {
   qty: number;
   price: number;
   cost: number;
+  /** Pembeda bebas per baris, mis. ukuran atau warna. */
+  note?: string;
 };
 
 export type PaymentStatus = "Diajukan" | "Disetujui" | "Ditolak";

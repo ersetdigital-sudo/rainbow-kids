@@ -23,6 +23,7 @@ export function uid(prefix: string): string {
   return (
     prefix +
     Date.now().toString(36).slice(-5) +
-    Math.floor(Math.random() * 90 + 10)
+    // Banyak ID dibuat di milidetik yang sama (mis. satu nota), jadi bagian acaknya harus lebar.
+    Math.random().toString(36).slice(2, 10)
   );
 }

@@ -24,6 +24,7 @@ type ItemRow = {
   qty: number;
   price: number;
   cost: number;
+  note?: string;
 };
 
 type PaymentRow = {
@@ -85,8 +86,27 @@ function itemRows(sales: Sale[]): ItemRow[] {
       qty: i.qty,
       price: i.price,
       cost: i.cost,
+      note: i.note ?? "",
     })),
   );
+}
+
+/** Sama seperti header: tanpa kolom catatan, barang tetap tersimpan. */
+async function writeItems(rows: ItemRow[]): Promise<void> {
+  try {
+    await upsertRows("sale_items", rows as unknown as Row[]);
+  } catch (error) {
+    if (!missingColumn(error)) throw error;
+    const legacy = rows.map((row) => {
+      const copy: Record<string, unknown> = { ...row };
+      delete copy.note;
+      return copy;
+    });
+    await upsertRows("sale_items", legacy);
+    console.warn(
+      "sale_items: kolom note belum ada — jalankan supabase/migration-007-sale-item-note.sql",
+    );
+  }
 }
 
 function paymentRows(sales: Sale[]): PaymentRow[] {
@@ -118,6 +138,7 @@ export async function loadSales(): Promise<Sale[]> {
       qty: Number(i.qty),
       price: Number(i.price),
       cost: Number(i.cost),
+      note: i.note || undefined,
     });
     itemsBySale.set(i.sale_id, list);
   }
@@ -173,7 +194,7 @@ export async function saveSales(prev: Sale[], next: Sale[]): Promise<void> {
   if (itemsChanged.length) {
     const ids = itemsChanged.map((s) => s.id);
     await deleteRows("sale_items", "sale_id", ids);
-    await upsertRows("sale_items", itemRows(itemsChanged) as unknown as Row[]);
+    await writeItems(itemRows(itemsChanged));
   }
   if (paymentsChanged.length) {
     const ids = paymentsChanged.map((s) => s.id);

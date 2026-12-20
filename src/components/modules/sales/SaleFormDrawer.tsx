@@ -217,7 +217,13 @@ export function SaleFormDrawer({
   );
 
   /** Peringatan stok minus: penjualan tetap dicatat, stok menjadi minus. */
+  // Barang yang sama di beberapa baris diperingatkan sekali, dari total qty-nya.
   const stockWarnings = priced
+    .filter((i, idx) => priced.findIndex((x) => x.vid === i.vid) === idx)
+    .map((i) => ({
+      ...i,
+      qty: priced.filter((x) => x.vid === i.vid).reduce((a, x) => a + x.qty, 0),
+    }))
     .filter((i) => i.stock - i.qty < 0)
     .map((i) => ({
       label: `${i.v?.pname ?? "Produk"} · ${i.v?.name ?? ""}`,
@@ -504,6 +510,15 @@ export function SaleFormDrawer({
                           onChange={(price) => setItem(i, { price })}
                         />
                       </div>
+                      <div className="col-span-12">
+                        <label className="f">Catatan (opsional)</label>
+                        <input
+                          aria-label={`Catatan barang ${i + 1}`}
+                          value={it.note ?? ""}
+                          placeholder="Ukuran, warna, dll."
+                          onChange={(e) => setItem(i, { note: e.target.value })}
+                        />
+                      </div>
                     </div>
                   </div>
 
@@ -600,7 +615,10 @@ export function SaleFormDrawer({
             }}
             onClick={() => {
               const v = variants[3] ?? variants[0];
-              if (!v) return;
+              if (!v) {
+                toast("Belum ada barang aktif — catat nota supplier dulu, lalu approve");
+                return;
+              }
               setDraft((d) => ({
                 ...d,
                 items: [...d.items, { vid: v.id, qty: 1, price: v.price }],

@@ -77,7 +77,7 @@ export type SaleDraft = {
   /** Kosong = belum dipilih — transaksi tidak bisa diajukan. */
   type: SaleType | "";
   due: string;
-  items: { vid: string; qty: number; price: number }[];
+  items: { vid: string; qty: number; price: number; note?: string }[];
   ship: number;
   pack: number;
   other: number;
@@ -857,7 +857,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const v = current.products
         .flatMap((p) => p.variants)
         .find((x) => x.id === i.vid)!;
-      return { vid: i.vid, qty: i.qty, price: i.price, cost: v.cost };
+      return { vid: i.vid, qty: i.qty, price: i.price, cost: v.cost, note: i.note?.trim() || undefined };
     });
     const request: SaleRequest = {
       customer: draft.customer.trim(),
@@ -1971,8 +1971,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           products: prev.products.map((p) => ({
             ...p,
             variants: p.variants.map((v) => {
-              const item = sale.items.find((i) => i.vid === v.id);
-              return item ? { ...v, stock: v.stock - item.qty } : v;
+              const qty = sale.items
+                .filter((i) => i.vid === v.id)
+                .reduce((sum, i) => sum + i.qty, 0);
+              return qty ? { ...v, stock: v.stock - qty } : v;
             }),
           })),
           history: [

@@ -82,8 +82,11 @@ export function SaleEditPanel({
 
       <div className="space-y-3">
         {items.map((it, i) => (
-          <div key={it.vid}>
-            <label className="f">{variantLabel(db, it.vid)}</label>
+          <div key={i}>
+            <label className="f">
+              {variantLabel(db, it.vid)}
+              {it.note ? ` — ${it.note}` : ""}
+            </label>
             <div className="grid grid-cols-12 gap-2 items-center">
               <div className="col-span-4 text-[12.5px]" style={{ color: "var(--mu)" }}>
                 {it.qty} unit · modal {rp(it.cost)}

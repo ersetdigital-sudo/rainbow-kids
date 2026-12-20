@@ -124,6 +124,7 @@ create table if not exists public.sale_items (
   cost numeric not null default 0,
   primary key (sale_id, position)
 );
+alter table public.sale_items add column if not exists note text not null default '';
 
 create table if not exists public.sale_payments (
   sale_id text not null references public.sales (id) on delete cascade,

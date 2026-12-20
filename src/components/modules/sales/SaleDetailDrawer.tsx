@@ -504,6 +504,7 @@ export function SaleDetailDrawer({
                         <div className="sale-thumb">{initials(name)}</div>
                         <div className="min-w-0">
                           <div className="sd2-iname">{name}</div>
+                          {i.note && <div className="sd2-isub">{i.note}</div>}
                           <div className="sd2-isub">
                             <span className="sd2-mob-inline">
                               {i.qty} × {rp(i.price)} · modal {rp(i.cost)}

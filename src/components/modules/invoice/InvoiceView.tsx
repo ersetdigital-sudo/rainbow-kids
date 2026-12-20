@@ -262,9 +262,12 @@ export function InvoiceView({ invoiceId }: { invoiceId?: string }) {
             </thead>
             <tbody>
               {sale.items.map((i, k) => (
-                <tr key={i.vid} style={{ borderBottom: "1px solid #eee" }}>
+                <tr key={k} style={{ borderBottom: "1px solid #eee" }}>
                   <td style={{ padding: 8 }}>{k + 1}</td>
-                  <td style={{ padding: 8 }}>{variantLabel(db, i.vid)}</td>
+                  <td style={{ padding: 8 }}>
+                    {variantLabel(db, i.vid)}
+                    {i.note ? ` — ${i.note}` : ""}
+                  </td>
                   <td style={{ padding: 8, textAlign: "right" }}>{i.qty}</td>
                   <td style={{ padding: 8, textAlign: "right" }}>{rp(i.price)}</td>
                   <td style={{ padding: 8, textAlign: "right" }}>{rp(i.qty * i.price)}</td>
@@ -366,9 +369,12 @@ export function InvoiceView({ invoiceId }: { invoiceId?: string }) {
             </thead>
             <tbody>
               {sale.items.map((i, k) => (
-                <tr key={i.vid} style={{ borderBottom: "1px solid #eee" }}>
+                <tr key={k} style={{ borderBottom: "1px solid #eee" }}>
                   <td style={{ padding: 8 }}>{k + 1}</td>
-                  <td style={{ padding: 8 }}>{variantLabel(db, i.vid)}</td>
+                  <td style={{ padding: 8 }}>
+                    {variantLabel(db, i.vid)}
+                    {i.note ? ` — ${i.note}` : ""}
+                  </td>
                   <td style={{ padding: 8, textAlign: "right" }}>{i.qty}</td>
                   <td style={{ padding: 8, textAlign: "right" }}>{rp(i.price)}</td>
                   <td style={{ padding: 8, textAlign: "right" }}>
@@ -569,14 +575,15 @@ export function InvoiceView({ invoiceId }: { invoiceId?: string }) {
           >
             Laba per barang (per unit)
           </div>
-          {sale.items.map((i) => (
+          {sale.items.map((i, k) => (
             <div
-              key={i.vid}
+              key={k}
               className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-[13px] py-1 border-b"
               style={{ borderColor: "#F0F1F6" }}
             >
               <span className="font-semibold" style={{ color: "var(--nv)" }}>
                 {variantLabel(db, i.vid)}
+                {i.note ? ` — ${i.note}` : ""}
               </span>
               <span className="num" style={{ color: "var(--mu)" }}>
                 {i.qty} × {rp(i.price)} · modal {rp(i.cost)}/unit

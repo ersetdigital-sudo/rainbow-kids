@@ -1,4 +1,5 @@
 import { TODAY, addDays } from "./date";
+import { uid } from "./format";
 import type {
   ArStatus,
   CustomerStatus,
@@ -216,20 +217,23 @@ export function registerNewItems(products: Product[], items: PurchaseItem[]) {
       }));
       return { ...item, vid: found.id };
     }
+    // Pengajuan lama bisa menyimpan ID kembar; ID yang sudah terpakai diganti.
+    const taken = list.some((p) => p.variants.some((v) => v.id === item.vid));
+    const vid = taken ? uid("v") : item.vid;
     list = [
       ...list,
       {
-        id: `p-${item.vid}`,
+        id: `p-${vid}`,
         cat: "Umum",
         name: name.trim(),
         minPrice: 0,
         maxPrice: 0,
         variants: [
-          { id: item.vid, name: "Default", stock: 0, cost: item.cost, price: 0 },
+          { id: vid, name: "Default", stock: 0, cost: item.cost, price: 0 },
         ],
       },
     ];
-    return item;
+    return { ...item, vid };
   });
   return { products: list, items: resolved };
 }

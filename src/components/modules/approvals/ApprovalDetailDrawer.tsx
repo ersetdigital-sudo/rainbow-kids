@@ -652,15 +652,16 @@ export function ApprovalDetailDrawer({
                   {sale.items.length} jenis
                 </span>
               </div>
-              {sale.items.map((i) => (
+              {sale.items.map((i, k) => (
                 <div
-                  key={i.vid}
+                  key={k}
                   className="flex justify-between gap-3 py-2 border-b"
                   style={{ borderColor: "var(--ln)" }}
                 >
                   <div className="min-w-0">
                     <div className="font-semibold text-[13.5px]" style={{ color: "var(--nv)" }}>
                       {variantLabel(db, i.vid)}
+                      {i.note ? ` — ${i.note}` : ""}
                     </div>
                     <div className="text-[12px]" style={{ color: "var(--mu)" }}>
                       {i.qty} × {rp(i.price)} · modal {rp(i.cost)}
@@ -825,15 +826,16 @@ export function ApprovalDetailDrawer({
             </span>
           </div>
 
-          {req.items.map((i) => (
+          {req.items.map((i, k) => (
             <div
-              key={i.vid}
+              key={k}
               className="flex justify-between gap-3 py-2 border-b"
               style={{ borderColor: "var(--ln)" }}
             >
               <div className="min-w-0">
                 <div className="font-semibold text-[13.5px]" style={{ color: "var(--nv)" }}>
                   {variantLabel(db, i.vid)}
+                  {i.note ? ` — ${i.note}` : ""}
                 </div>
                 <div className="text-[12px]" style={{ color: "var(--mu)" }}>
                   {i.qty} unit × {rp(i.price)} · modal {rp(i.cost)}/unit
