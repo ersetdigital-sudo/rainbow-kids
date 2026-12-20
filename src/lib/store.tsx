@@ -760,27 +760,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       };
 
     const used = supplierHasPurchases(current.purchases, supplier);
-    const applyDelete = (prev: DB): DB => ({
-      ...prev,
-      suppliers: used
-        ? prev.suppliers.map((s) =>
-            s.id === supplierId
-              ? { ...s, status: "Diarsipkan" as const }
-              : s,
-          )
-        : prev.suppliers.filter((s) => s.id !== supplierId),
-    });
-
-    if (canWriteSupplier(current)) {
-      setSnapshot((prev) => applyDelete(prev));
-      return {
-        ok: true,
-        msg: used
-          ? "Supplier diarsipkan — riwayat pembelian tetap tersimpan"
-          : "Supplier dihapus",
-      };
-    }
-
     const note = reason.trim();
     if (!note) return { ok: false, msg: "Isi alasan hapus supplier" };
 

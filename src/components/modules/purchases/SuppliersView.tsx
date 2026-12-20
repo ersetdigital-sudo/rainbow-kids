@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { supplierStatus } from "@/lib/calc";
 import { canWriteSupplier } from "@/lib/access";
 import { useStore } from "@/lib/store";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { ReasonDialog } from "@/components/ui/ReasonDialog";
 import { SupplierDrawer } from "./SupplierDrawer";
@@ -157,9 +156,7 @@ export function SuppliersView({
             >
               {pendingDeleteIds.has(s.id)
                 ? "Menunggu hapus"
-                : direct
-                  ? "Hapus"
-                  : "Ajukan hapus"}
+                : "Hapus"}
             </button>
           </div>
         ),
@@ -185,7 +182,7 @@ export function SuppliersView({
           </button>
           <span className="text-[11.5px] self-center" style={{ color: "var(--mu)" }}>
             {direct
-              ? "Perubahan langsung tersimpan."
+              ? "Tambah & ubah langsung tersimpan. Hapus lewat Approval."
               : "Tambah, ubah, dan hapus supplier diajukan ke Owner/Approver."}
           </span>
         </div>
@@ -211,46 +208,25 @@ export function SuppliersView({
         onClose={() => setEditId(null)}
       />
 
-      {direct ? (
-        <ConfirmDialog
-          key={`delete-supplier-${deleteTarget?.id ?? "none"}`}
-          open={Boolean(deleteTarget)}
-          onClose={() => setDeleteTarget(null)}
-          title="Hapus supplier"
-          description={
-            deleteTarget
-              ? `Supplier ${deleteTarget.name} akan dihapus. Supplier yang sudah dipakai di nota pembelian hanya diarsipkan supaya riwayat tetap utuh.`
-              : undefined
-          }
-          confirmLabel="Hapus"
-          danger
-          onConfirm={() => {
-            if (!deleteTarget) return;
-            const res = requestSupplierDelete(deleteTarget.id, "");
-            toast(res.msg);
-          }}
-        />
-      ) : (
-        <ReasonDialog
-          key={`delete-supplier-reason-${deleteTarget?.id ?? "none"}`}
-          open={Boolean(deleteTarget)}
-          onClose={() => setDeleteTarget(null)}
-          title="Ajukan hapus supplier"
-          description={
-            deleteTarget
-              ? `Pengajuan hapus untuk ${deleteTarget.name} akan diperiksa Owner/Approver. Supplier yang sudah dipakai di pembelian akan diarsipkan, bukan dihapus permanen.`
-              : "Pengajuan hapus akan diperiksa Owner/Approver."
-          }
-          placeholder="Contoh: supplier sudah tidak dipakai"
-          onConfirm={(reason) => {
-            if (!deleteTarget)
-              return { ok: false, msg: "Pilih supplier terlebih dulu" };
-            const res = requestSupplierDelete(deleteTarget.id, reason);
-            toast(res.msg);
-            return res;
-          }}
-        />
-      )}
+      <ReasonDialog
+        key={`delete-supplier-reason-${deleteTarget?.id ?? "none"}`}
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Ajukan hapus supplier"
+        description={
+          deleteTarget
+            ? `Pengajuan hapus untuk ${deleteTarget.name} akan diperiksa Owner/Approver. Supplier yang sudah dipakai di pembelian akan diarsipkan, bukan dihapus permanen.`
+            : "Pengajuan hapus akan diperiksa Owner/Approver."
+        }
+        placeholder="Contoh: supplier sudah tidak dipakai"
+        onConfirm={(reason) => {
+          if (!deleteTarget)
+            return { ok: false, msg: "Pilih supplier terlebih dulu" };
+          const res = requestSupplierDelete(deleteTarget.id, reason);
+          toast(res.msg);
+          return res;
+        }}
+      />
     </>
   );
 }
